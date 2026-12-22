@@ -18,6 +18,7 @@ python3 -m http.server 8000
 |---|---|
 | `index.html` | 화면 구조와 스타일, 도장 그림(SVG `symbol`) |
 | `app.js` | 기록 저장, 화면 전환, 달력, 도장함 |
+| `fx.js` | 누를 때 터지는 효과와 글자가 맞물리는 움직임. 버튼에 `data-fx="none"`을 주면 꺼지고, 숫자를 주면 크기가 바뀐다 |
 | `sea.js` | 3D 물병과 글자로 그린 고래, 열대어, 거북 (WebGL) |
 | `handles.js` | 도장함의 돌려볼 수 있는 3D 도장 (WebGL) |
 | `design/` | Claude 디자인 캔버스 원본. 참고용이며 사이트 실행에는 쓰지 않는다 |

@@ -97,6 +97,7 @@
     won = owned().length > had ? owned().pop().name : '';
     ready();
     put(today); draw();
+    if (n > 0) Fx.replay($('logo'), 'lift');
     if (fresh) scene();
   }
   let handles = null;
@@ -106,9 +107,9 @@
     const box = $('press');
     text(box.querySelector('b'), String(now.getDate()));
     box.querySelector('use').setAttribute('href', '#stamp-' + day(today).s);
-    ready().press(box, day(today).s, () => {
-      const seal = $('seal'); seal.classList.remove('fresh'); void seal.getBoundingClientRect(); seal.classList.add('fresh');
-    });
+    const seal = $('seal'), flat = !ready().gl;
+    handles.press(box, day(today).s, () => Fx.replay(seal, 'fresh'), () => Fx.burst(box.querySelector('svg'), { size: 120, swoosh: true }));
+    if (flat) Fx.burst(seal, { size: 60, swoosh: true });   // 3D를 못 쓰는 기기
   }
   // 쓸 도장 고르기. 오늘 도장이 이미 찍혔으면 그것도 바꿔 찍는다
   function use(id, today_too) {
@@ -158,19 +159,24 @@
     $('tank').hidden = view === 'calendar' || view === 'stamps'; $('calendar').hidden = view !== 'calendar'; $('stamps').hidden = view !== 'stamps';
     $('tabs').hidden = !me || view === 'start';
     for (const a of $('tabs').children) a.getAttribute('href') === '#' + view ? a.setAttribute('aria-current', 'page') : a.removeAttribute('aria-current');
-    document.querySelectorAll('.goal output').forEach((o) => text(o, goal + '잔 (' + (goal * 0.2).toFixed(1) + 'L)'));
+    document.querySelectorAll('.goal output').forEach((o) => Fx.pop(o, goal + '잔 (' + (goal * 0.2).toFixed(1) + 'L)'));
     document.querySelectorAll('.less').forEach((b) => { b.disabled = goal <= MIN; });
     document.querySelectorAll('.more').forEach((b) => { b.disabled = goal >= MAX; });
     document.querySelectorAll('[data-sex]').forEach((b) => b.setAttribute('aria-pressed', b.dataset.sex === draft.sex));
     view === 'start' ? sea.set(me ? Math.min(d.c, goal) : 0, goal) : sea.set(d.c, d.g);
 
-    text($('sip'), full ? '달력 보기' : '물 한 잔 마시기');
+    Fx.pop($('sip'), full ? '달력 보기' : '물 한 잔 마시기');
     $('undo').disabled = !d.c;
-    text($('status'), full ? '오늘 목표를 다 채워서 도장이 찍혔어요' : '오늘 ' + d.c + '잔, 목표까지 ' + (d.g - d.c) + '잔');
+    const say = full ? '오늘 목표를 다 채워서 도장이 찍혔어요' : '오늘 ' + d.c + '잔, 목표까지 ' + (d.g - d.c) + '잔';
+    if ($('status').dataset.say !== say) {
+      $('status').dataset.say = say;
+      $('status').innerHTML = full ? say : '오늘 <b></b>잔, 목표까지 <b></b>잔';
+      if (!full) $('status').querySelectorAll('b').forEach((b, i) => Fx.pop(b, String(i ? d.g - d.c : d.c)));
+    }
     $('seal').toggleAttribute('hidden', !full);
     $('seal').classList.toggle('fresh', full && fresh === today);
     if (full) { $('seal').firstElementChild.setAttribute('href', '#stamp-' + d.s); $('seal').setAttribute('aria-label', stampOf(d.s).name + ' 도장'); }
-    text($('won'), won ? won + ' 도장을 새로 얻었어요!' : '');
+    Fx.pop($('won'), won ? won + ' 도장을 새로 얻었어요!' : '');
     const mine = owned(), n = total(), next = STAMPS.find((s) => s.need > n);
     $('choose').hidden = !full || mine.length < 2;
     fillKeep($('choose').lastElementChild, mine.map((s) => '<button type="button" data-use="' + s.id + '" aria-label="' + s.name + ' 도장" aria-pressed="' + (s.id === d.s) + '"><svg width="46" height="46" aria-hidden="true"><use href="#stamp-' + s.id + '"/></svg></button>').join(''));
@@ -193,41 +199,43 @@
     const using = inUse();
     const changed = fillKeep($('shelf'), STAMPS.map((s) => {
       const has = mine.includes(s), on = s.id === using, times = Object.values(days).filter((e) => e.c >= e.g && e.s === s.id).length;
-      return '<section class="card' + (has ? on ? ' on' : '' : ' off') + '"><div class="show"><button type="button" class="spin" data-spin="' + s.id + '" aria-label="' + s.name + ' 도장 돌려보기. 누르면 뒤집히고 화살표 키로 돌아가요"><canvas></canvas></button>'
+      return '<section class="card' + (has ? on ? ' on' : '' : ' off') + '"><div class="show"><button type="button" class="spin" data-fx="none" data-spin="' + s.id + '" aria-label="' + s.name + ' 도장 돌려보기. 누르면 뒤집히고 화살표 키로 돌아가요"><canvas></canvas></button>'
         + '<svg class="print" role="img" aria-label="찍은 모습"><use href="#stamp-' + s.id + '"/></svg></div>'
         + '<div><h2>' + s.name + '</h2><p>' + (has ? times + '번 찍었어요' : '도장 ' + s.need + '개를 모으면 열려요') + '</p></div><div class="foot">'
-        + (has ? '<button type="button" data-use="' + s.id + '"' + (on ? ' disabled' : '') + '>' + (on ? '쓰고 있어요' : '이 도장 쓰기') + '</button>'
+        + (has ? '<button type="button" class="main" data-use="' + s.id + '"' + (on ? ' disabled' : '') + '>' + (on ? '쓰고 있어요' : '이 도장 쓰기') + '</button>'
           : '<i><b style="width:' + n / s.need * 100 + '%"></b></i><p>' + n + ' / ' + s.need + '</p>') + '</div></section>';
     }).join(''));
     if (changed) { ready().attach($('shelf')); $('hint').hidden = !handles.gl; }
   }
   function month() {
     const { y, m } = shown, lead = new Date(y, m, 1).getDay(), count = new Date(y, m + 1, 0).getDate();
-    let stamps = 0, html = '';
+    let stamps = 0, html = '<em aria-hidden="true"></em>'.repeat(lead);
     for (let n = 1; n <= count; n++) {
       const date = new Date(y, m, n), k = keyOf(date), e = day(k), later = date > now, done = !later && e.c >= e.g;
       if (done) stamps++;
       const say = (m + 1) + '월 ' + n + '일' + (k === today ? ', 오늘' : '') + (later ? '' : ', ' + e.g + '잔 중 ' + e.c + '잔' + (done ? ', ' + stampOf(e.s).name + ' 도장' : ''));
-      html += '<button type="button" data-k="' + k + '" aria-label="' + say + '" aria-pressed="' + (k === picked) + '"' + (k === today ? ' class="now"' : '') + (later ? ' disabled' : '') + (n === 1 ? ' style="grid-column-start:' + (lead + 1) + '"' : '') + '>'
+      html += '<button type="button" data-k="' + k + '" aria-label="' + say + '" aria-pressed="' + (k === picked) + '"' + (k === today ? ' class="now"' : '') + (later ? ' disabled' : '') + '>'
         + (!later && !done && e.c ? '<i style="height:' + Math.round(e.c / e.g * 62) + '%"></i>' : '')
         + (done ? '<svg aria-hidden="true" style="rotate:' + ((n * 37) % 17 - 8) + 'deg"' + (fresh === k ? ' class="fresh"' : '') + '><use href="#stamp-' + stampOf(e.s).id + '"/></svg>' : '')
         + '<span>' + n + '</span></button>';
     }
     const held = document.activeElement && document.activeElement.dataset.k;
-    $('days').innerHTML = html;
+    $('days').innerHTML = html + '<em aria-hidden="true"></em>'.repeat((7 - (lead + count) % 7) % 7);
+    const inked = $('days').querySelector('.fresh');
+    if (inked) Fx.burst(inked, { size: Math.max(40, inked.clientWidth * .62), swoosh: true });
     if (held) { const b = $('days').querySelector('[data-k="' + held + '"]'); if (b) b.focus(); }
-    text($('year'), String(y)); text($('month'), (m + 1) + '월');
+    text($('year'), String(y)); Fx.pop($('month'), (m + 1) + '월');
     $('next').disabled = y === now.getFullYear() && m === now.getMonth();
     let streak = 0;
     for (const d = new Date(now); ; d.setDate(d.getDate() - 1)) {
       const e = days[keyOf(d)];
       if (e && e.c >= e.g) streak++; else if (keyOf(d) !== today) break;
     }
-    text($('count'), stamps + '개'); text($('streak'), streak + '일');
+    Fx.pop($('count'), stamps + '개'); Fx.pop($('streak'), streak + '일');
     const [py, pm, pd] = picked.split('-').map(Number), e = day(picked);
-    text($('one').querySelector('h2'), pm + '월 ' + pd + '일 ' + names[new Date(py, pm - 1, pd).getDay()] + '요일' + (picked === today ? ', 오늘' : ''));
+    Fx.pop($('one').querySelector('h2'), pm + '월 ' + pd + '일 ' + names[new Date(py, pm - 1, pd).getDay()] + '요일' + (picked === today ? ', 오늘' : ''));
     text($('one').querySelector('p'), e.c >= e.g ? e.g + '잔을 다 마셨어요' : e.c ? e.g + '잔 중 ' + e.c + '잔 마셨어요' : '아직 기록이 없어요');
-    $('cups').innerHTML = Array.from({ length: e.g }, (_, i) => '<svg width="32" height="32"><use href="#cup-' + (i < e.c ? 'on' : 'off') + '"/></svg>').join('');
+    $('cups').innerHTML = Array.from({ length: e.g }, (_, i) => '<svg width="32" height="32" style="--i:' + i + '"><use href="#cup-' + (i < e.c ? 'on' : 'off') + '"/></svg>').join('');
     fresh = '';             // 도장 찍는 움직임은 한 번만
   }
 

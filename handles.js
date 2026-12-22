@@ -153,8 +153,9 @@ class Handles {
     };
     p.raf = requestAnimationFrame(step);
   }
-  // 도장이 내려와 찍고 올라가는 장면. box는 #press이고, 끝나면 done을 부른다
-  press(box, id, done) {
+  // 도장이 내려와 찍고 올라가는 장면. box는 #press이고, 끝나면 done을 부른다.
+  // swing은 바닥에 닿기 260ms 전에 부른다: 닿는 순간 구름이 터지도록
+  press(box, id, done, swing) {
     if (this.stop) this.stop();
     if (!this.gl || this.calm.matches) { done(); return; }
     const cv = box.querySelector('canvas'), shade = box.querySelector('.shade');
@@ -167,14 +168,15 @@ class Handles {
     ];
     const ease = [(t) => 1 - (1 - t) ** 3, (t) => t, (t) => t * t * t, (t) => t, (t) => t * t];
     const start = performance.now();
-    let raf = 0, hit = false;
+    let raf = 0, hit = false, swung = false;
     const end = this.stop = () => {
       cancelAnimationFrame(raf); box.onclick = null; this.stop = null;
       box.hidden = true; box.className = ''; done();
     };
     const step = (now) => {
       const t = Math.max(0, now - start);
-      if (t >= 660 && !hit) { hit = true; box.classList.add('hit'); }
+      if (t >= 400 && !swung) { swung = true; if (swing) swing(); }
+      if (t >= 660 && !hit) { hit = true; box.classList.add('hit'); if (navigator.vibrate) navigator.vibrate(18); }
       if (t >= 2000) box.classList.add('bye');
       if (t >= 2220) { end(); return; }
       if (t < 1320) {

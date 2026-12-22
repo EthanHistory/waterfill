@@ -6,24 +6,44 @@
 <meta name="claude:search" content="물오름은 물 마시는 습관을 기르는 웹사이트입니다. 성별로 하루 목표를 정하고, 한 잔 마실 때마다 버튼을 누르면 3D 물병에 물이 차오릅니다. 다 채운 날에는 달력에 도장이 찍히고, 모은 개수에 따라 열대어, 거북, 고래 도장이 도장함에 열립니다. 흰 바탕에 파란 물병, 글자로 그려진 고래와 열대어와 거북이 헤엄칩니다. 물 마시기 기록, 수분 섭취 트래커, water tracker.">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect x='8' y='8' width='48' height='48' rx='9' fill='%23fff' stroke='%231238d6' stroke-width='8'/%3E%3Cpath d='M8 32C18 26 24 26 32 32S48 38 56 32V56H8Z' fill='%231238d6'/%3E%3C/svg%3E">
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Gasoek+One&family=IBM+Plex+Sans+KR:wght@400;600;700&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Gaegu:wght@700&family=Jua&family=IBM+Plex+Sans+KR:wght@400;600;700&display=swap">
 <style>
-:root{color-scheme:light;--blue:#1238d6;--ink:#071b6b;--soft:#45538c;--pale:#eaf0ff;--line:#b9c7f2}
+:root{color-scheme:light;--blue:#1238d6;--ink:#071b6b;--soft:#45538c;--pale:#eaf0ff;--line:#b9c7f2;--pop:cubic-bezier(.2,1.5,.4,1);--snap:cubic-bezier(.15,.9,.25,1);--title:'Jua','IBM Plex Sans KR',sans-serif;--hand:'Gaegu','IBM Plex Sans KR',cursive;--bottom:0px}
 *{box-sizing:border-box;min-width:0}
 [hidden]{display:none!important}
-body{margin:0;min-height:100vh;display:flex;flex-direction:column;background:#fff;color:var(--ink);font:16px/1.5 'IBM Plex Sans KR',sans-serif;overflow-x:clip;word-break:keep-all}
+body{margin:0;min-height:100vh;min-height:100svh;display:flex;flex-direction:column;background:#fff;color:var(--ink);font:16px/1.5 'IBM Plex Sans KR',sans-serif;overflow-x:clip;word-break:keep-all}
 h1,h2,p{margin:0}
-h1{font-family:'Gasoek One','IBM Plex Sans KR',sans-serif;font-weight:400;color:var(--blue);line-height:1.12}
-button{font:inherit;color:inherit;border:0;background:none;padding:0;cursor:pointer;-webkit-tap-highlight-color:transparent}
+h1,h2{font-family:var(--title);font-weight:400;text-wrap:balance}
+h1{color:var(--blue);line-height:1.12}
+button{font:inherit;color:inherit;border:0;background:none;padding:0;cursor:pointer;touch-action:manipulation;-webkit-tap-highlight-color:transparent}
 button:disabled{cursor:default}
-:focus-visible{outline:3px solid #ff7a59;outline-offset:2px}
-.main{min-height:56px;padding:0 28px;border-radius:14px;background:var(--blue);color:#fff;font-size:18px;font-weight:700}
-.main:hover{background:#0d2cae}
-.sq{width:44px;height:44px;border:1px solid var(--line);border-radius:12px;background:#fff;font-size:20px;display:grid;place-items:center}
-.sq:hover:enabled{background:var(--pale)}
+:focus-visible{outline:3px solid #ff7a59;outline-offset:3px}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+.fx-canvas{position:fixed;inset:0;width:100vw;height:100vh;z-index:100;pointer-events:none}
+/* 버튼: 알약 모양, 올리면 기우뚱하고 누르면 쏙 들어간다 */
+.main,.line{min-height:48px;padding:0 20px;border:2px solid var(--blue);border-radius:999px;background:var(--blue);color:#fff;font:400 17px/1 var(--title);white-space:nowrap;transition:transform .25s var(--pop),background .15s,color .15s}
+.main.big{min-height:60px;padding:0 30px;font-size:22px}
+.line{background:#fff;color:var(--blue)}
+.line:disabled{border-color:var(--line);color:#7a88ba}
+.sq{width:44px;height:44px;border-radius:50%;font:400 26px/1 var(--title);color:var(--blue);display:grid;place-items:center;transition:transform .25s var(--pop),background .15s}
 .sq:disabled{color:var(--line)}
-@keyframes stamp{from{transform:scale(1.9);opacity:0}60%{transform:scale(.93);opacity:1}to{transform:none}}
-.fresh{animation:stamp .45s cubic-bezier(.2,.8,.3,1)}
+.main:active:enabled,.line:active:enabled,.sq:active:enabled{transform:scale(.92)}
+@media (hover:hover){
+.main:hover:enabled:not(:active),.line:hover:enabled:not(:active){transform:rotate(-1.5deg) scale(1.04)}
+.line:hover:enabled,.sq:hover:enabled{background:var(--pale)}
+}
+/* 세 조각이 맞물리는 글자 */
+.poptext{position:relative;display:inline-block}
+.slice{display:inline-block;animation:slice .34s var(--snap) backwards}
+.slice:not(.s0){position:absolute;inset:0}
+.s0{clip-path:inset(-20% -20% 62% -20%);--from:-38%}
+.s1{clip-path:inset(38% -20% 34% -20%);--from:30%}
+.s2{clip-path:inset(66% -20% -20% -20%);--from:-20%}
+@keyframes slice{0%{transform:translateX(var(--from)) scaleX(.2);opacity:0}25%{opacity:1}70%{transform:translateX(calc(var(--from)*-.12)) scaleX(1.06)}}
+@keyframes stamp{from{opacity:0;transform:rotate(-24deg) scale(.15)}30%{opacity:1}}
+@keyframes lift{0%,100%{transform:none}45%{transform:scale(1.14,.78)}60%{transform:scale(.92,1.14)}75%{transform:none}}
+@keyframes grow{from{transform:scaleX(0)}}
+.fresh{animation:stamp .42s var(--pop) backwards}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 </style>
 </head>
@@ -40,45 +60,58 @@ button:disabled{cursor:default}
 
 <style>
 header{display:flex;align-items:center;justify-content:space-between;gap:16px;padding:20px max(5vw,20px) 0;min-height:72px}
-nav{display:flex;gap:4px;padding:4px;border-radius:16px;background:var(--pale)}
-nav a{display:flex;align-items:center;min-height:44px;padding:0 20px;border-radius:12px;font-weight:600;color:var(--ink);text-decoration:none}
-@media(max-width:480px){nav a{padding:0 13px}}
-nav a[aria-current=page]{background:var(--blue);color:#fff}
+#logo{transform-origin:50% 100%}#logo.lift{animation:lift .7s ease-in-out}
+nav{display:flex;gap:4px}
+nav a{position:relative;display:flex;align-items:center;min-height:44px;padding:0 14px;font:400 19px/1 var(--title);color:var(--soft);text-decoration:none}
+nav svg{display:none}
+nav a::after{content:'';position:absolute;left:14px;right:14px;bottom:3px;height:4px;border-radius:4px;background:var(--blue);transform:scaleX(0);transition:transform .3s var(--pop)}
+nav a[aria-current=page],nav a:hover{color:var(--blue)}
+nav a[aria-current=page]::after{transform:none}
+/* 휴대폰: 메뉴가 엄지 아래로 내려온다 */
+@media(max-width:860px){
+body:has(#tabs:not([hidden])){--bottom:calc(66px + env(safe-area-inset-bottom));padding-bottom:var(--bottom)}
+nav{position:fixed;inset:auto 0 0;z-index:50;display:grid;grid-template-columns:repeat(3,1fr);height:var(--bottom);padding:0 8px env(safe-area-inset-bottom);border-top:2px solid var(--blue);background:#fff}
+nav a{flex-direction:column;justify-content:center;gap:3px;padding:0;font-size:13px}
+nav a::after{display:none}
+nav svg{display:block;width:32px;height:32px;padding:4px;border-radius:12px;transition:transform .3s var(--pop)}
+nav a[aria-current=page] svg{background:var(--blue);color:#fff;transform:rotate(-6deg) scale(1.08)}
+}
 </style>
 <header>
-<svg width="36" height="36" viewBox="0 0 64 64" role="img" aria-label="물오름"><rect x="8" y="8" width="48" height="48" rx="9" fill="#fff"/><path d="M8 32C18 26 24 26 32 32S48 38 56 32V56H8Z" fill="#1238d6"/><rect x="8" y="8" width="48" height="48" rx="9" fill="none" stroke="#1238d6" stroke-width="8"/></svg>
-<nav id="tabs" aria-label="메뉴" hidden><a href="#drink">물 마시기</a><a href="#calendar">달력</a><a href="#stamps">도장함</a></nav>
+<svg id="logo" width="40" height="40" viewBox="0 0 64 64" role="img" aria-label="물오름"><rect x="8" y="8" width="48" height="48" rx="9" fill="#fff"/><path d="M8 32C18 26 24 26 32 32S48 38 56 32V56H8Z" fill="#1238d6"/><rect x="8" y="8" width="48" height="48" rx="9" fill="none" stroke="#1238d6" stroke-width="8"/></svg>
+<nav id="tabs" aria-label="메뉴" hidden><a href="#drink"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3.500C15.500 8 18.500 11 18.500 14.500A6.500 6.500 0 0 1 5.500 14.500C5.500 11 8.500 8 12 3.500Z"/></svg>물 마시기</a><a href="#calendar"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3.500" y="5" width="17" height="15.500" rx="3"/><path d="M3.500 10h17M8 3v4M16 3v4"/></svg>달력</a><a href="#stamps"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 20.500h14M5.500 16.500h13v-1.500a2 2 0 0 0-2-2h-2.300C13.500 11 15.500 9 15.500 6.800a3.500 3.500 0 0 0-7 0C8.500 9 10.500 11 9.800 13H7.500a2 2 0 0 0-2 2Z"/></svg>도장함</a></nav>
 </header>
 
 <style>
-#tank{flex:1 1 auto;display:flex;flex-wrap:wrap;align-items:stretch}
+#tank{overflow-x:clip;flex:1 1 auto;display:flex;flex-wrap:wrap;align-items:stretch}
 .col{flex:1 1 360px;padding:32px 20px 32px max(5vw,20px);display:flex;flex-direction:column;justify-content:center;align-items:flex-start;gap:24px;position:relative;z-index:1}
 #stage{position:relative;flex:2 1 480px;min-height:min(560px,120vw)}
 #stage canvas{position:absolute;left:-12%;top:0;width:124%;height:100%;pointer-events:none}
 .row{display:flex;flex-wrap:wrap;align-items:center;gap:12px}
 #drink h1{font-size:clamp(76px,10.5vw,148px);line-height:1;white-space:nowrap}
-#drink p{font-size:21px;font-weight:600;max-width:340px}
-#undo{min-height:56px;padding:0 16px;font-weight:600;border-radius:14px}
-#undo:hover:enabled{background:var(--pale)}
-#undo:disabled{color:#8b97c4}
+#drink p{font-size:20px;font-weight:600;max-width:340px}
 #today{display:flex;align-items:center;gap:16px;min-height:84px;font-size:17px;font-weight:600}
 #today svg{flex:none;rotate:-8deg}
-#today span{display:block}#won{color:var(--blue)}#won:empty{display:none}
-#choose{display:grid;gap:10px}#choose .row{gap:8px}
-#choose button{width:60px;height:60px;border-radius:16px;display:grid;place-items:center}
-#choose button:hover{background:var(--pale)}#choose button[aria-pressed=true]{background:var(--pale);box-shadow:inset 0 0 0 2px var(--blue)}
+#status{display:block}#status b{font:700 2.1em/1 var(--hand);color:var(--blue);margin:0 .06em}
+#won{display:block;font:400 19px/1.4 var(--title);color:var(--blue)}#won:empty{display:none}
+#choose{display:grid;gap:10px}#choose>b{font:400 19px/1.2 var(--title)}#choose .row{gap:8px}
+#choose button{width:60px;height:60px;border:2px solid transparent;border-radius:50%;display:grid;place-items:center;transition:transform .25s var(--pop),border-color .15s}
+#choose button:active{transform:scale(.9)}#choose button[aria-pressed=true]{border-color:var(--blue);transform:rotate(-6deg) scale(1.06)}
+@media (hover:hover){#choose button:hover{background:var(--pale)}}
 #nextup{width:100%;max-width:340px;display:grid;gap:8px;font-size:15px;color:var(--soft)}
-#nextup i,.card i{display:block;height:8px;border-radius:4px;background:#dbe4fd;overflow:hidden}#nextup i b,.card i b{display:block;height:100%;border-radius:4px;background:var(--blue)}
+#nextup i,.card i{display:block;height:14px;border:2px solid var(--blue);border-radius:999px;background:#fff;overflow:hidden}#nextup i b,.card i b{display:block;height:100%;background:var(--blue);transform-origin:0 50%;animation:grow .5s var(--snap) backwards;transition:width .5s var(--snap)}
 #start{gap:22px}
 #start>*{width:100%;max-width:420px}
 #start h1{font-size:clamp(38px,4.2vw,54px)}
 .sexes{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
-.sexes button{min-height:116px;padding:16px 18px;border-radius:16px;background:var(--pale);text-align:left;display:flex;flex-direction:column;justify-content:space-between}
-.sexes b{font-size:18px}.sexes strong{font-size:28px;margin-right:4px}
-.sexes button[aria-pressed=true]{background:var(--blue);color:#fff}
-.goal{display:flex;align-items:center;justify-content:space-between;gap:8px;font-weight:600;white-space:nowrap}
-.goal div{display:flex;align-items:center;gap:4px}
-.goal output{font-size:18px;font-weight:700;min-width:5.4em;text-align:center}
+.sexes button{min-height:116px;padding:16px 18px;border:2px solid var(--blue);border-radius:24px;text-align:left;display:flex;flex-direction:column;justify-content:space-between;transition:transform .25s var(--pop),background .15s,color .15s}
+.sexes b{font:400 19px/1.2 var(--title)}.sexes strong{font:400 30px/1.2 var(--title);margin-right:6px}
+.sexes button[aria-pressed=true]{background:var(--blue);color:#fff;transform:rotate(-1.5deg)}
+.sexes button:active{transform:scale(.95)}
+@media (hover:hover){.sexes button[aria-pressed=false]:hover{background:var(--pale)}}
+.goal{display:flex;align-items:center;justify-content:space-between;gap:8px;font:400 18px/1.2 var(--title);white-space:nowrap}
+.goal div{display:flex;align-items:center;gap:2px;padding:2px;border:2px solid var(--blue);border-radius:999px}
+.goal output{min-width:5.8em;text-align:center}
 .fine{font-size:14px;line-height:1.6;color:var(--soft)}
 </style>
 <main id="tank">
@@ -91,14 +124,14 @@ nav a[aria-current=page]{background:var(--blue);color:#fff}
 <button type="button" data-sex="m"><b>남자</b><span><strong>10잔</strong>2.0L</span></button>
 </div>
 <div class="goal"><span>하루 목표</span><div><button type="button" class="sq less" aria-label="목표 한 잔 줄이기">−</button><output></output><button type="button" class="sq more" aria-label="목표 한 잔 늘리기">+</button></div></div>
-<button type="button" class="main" id="begin">이 목표로 시작하기</button>
+<button type="button" class="main big" id="begin">이 목표로 시작하기</button>
 <p class="fine">한 잔은 200ml예요. 유럽식품안전청(EFSA)의 하루 수분 충분섭취량(여성 2.0L, 남성 2.5L)에서 음식으로 먹는 약 20%를 뺀 양입니다. 임신 중이거나 신장·심장 질환이 있다면 의사와 목표를 정하세요.</p>
 </section>
 
 <section class="col" id="drink" hidden>
 <h1>물오름</h1>
 <p>물병을 다 채우면 오늘 달력에 도장이 찍혀요.</p>
-<div class="row"><button type="button" class="main" id="sip">물 한 잔 마시기</button><button type="button" id="undo">한 잔 빼기</button></div>
+<div class="row"><button type="button" class="main big" id="sip" data-fx="46"></button><button type="button" class="line" id="undo">한 잔 빼기</button></div>
 <div id="today"><svg id="seal" width="84" height="84" role="img" hidden><use/></svg><div aria-live="polite"><span id="status"></span><span id="won"></span></div></div>
 <div id="choose" hidden><b>오늘은 어떤 도장을 찍을까요?</b><div class="row"></div></div>
 <div id="nextup"><span></span><i><b></b></i></div>
@@ -108,27 +141,36 @@ nav a[aria-current=page]{background:var(--blue);color:#fff}
 </main>
 
 <style>
-#calendar{width:100%;max-width:1288px;margin:0 auto;padding:40px max(5vw,20px) 64px;display:flex;flex-wrap:wrap;gap:48px;align-items:flex-start}
-.month{flex:999 1 520px;display:grid;gap:20px}
-.bar{display:flex;align-items:center;justify-content:space-between;gap:12px}
-.bar h1{font-size:48px}.bar small{font:600 18px 'IBM Plex Sans KR',sans-serif;color:var(--soft);margin-right:10px}
+#calendar{width:100%;max-width:1288px;margin:0 auto;padding:40px max(5vw,20px) 64px;display:flex;flex-wrap:wrap;gap:48px 64px;align-items:flex-start}
+.month{flex:999 1 520px}
+.bar{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:18px}
+.bar h1{font-size:clamp(44px,5vw,60px)}.bar small{font:700 28px/1 var(--hand);color:var(--soft);margin-right:10px}
 .week,#days{display:grid;grid-template-columns:repeat(7,minmax(0,1fr))}
-.week{font-size:14px;font-weight:600;color:var(--soft);text-align:center;margin-bottom:-10px}
-#days{gap:clamp(3px,.6vw,8px)}
-#days button{position:relative;aspect-ratio:5/6;border-radius:clamp(8px,1.1vw,14px);overflow:hidden;background:#f1f5ff}
-#days button:disabled{background:#fff;box-shadow:inset 0 0 0 1px #e3e9fb;color:#6b76a3}
-#days button[aria-pressed=true]{box-shadow:inset 0 0 0 2px var(--ink)}
+.week{border:2px solid var(--blue);border-bottom:0;border-radius:12px 12px 0 0;font:700 21px/1 var(--hand);text-align:center}
+.week span{padding:8px 0}.week span+span{border-left:2px solid var(--blue)}
+#days{border:2px solid var(--blue);border-radius:0 0 12px 12px;overflow:hidden}
+#days>*{position:relative;aspect-ratio:1;border:solid var(--blue);border-width:0 2px 2px 0;overflow:hidden;background:#fff}
+#days>:nth-child(7n){border-right:0}#days>:nth-last-child(-n+7){border-bottom:0}
+#days em{background:repeating-linear-gradient(135deg,#dbe4fd 0 2px,transparent 2px 8px) #fff}
+#days button:disabled{color:#6b76a3}
+#days .now{background:var(--pale)}
+#days button[aria-pressed=true]::after{content:'';position:absolute;inset:0;box-shadow:inset 0 0 0 3px var(--ink);pointer-events:none}
+#days button:focus-visible{outline-offset:-5px;z-index:1}
 #days i{position:absolute;inset:auto 0 0;background:#a9c8ff;border-top:2px solid var(--blue)}
-#days svg{position:absolute;left:0;top:35%;width:100%;height:58%}
-#days span{position:absolute;left:5%;top:5%;min-width:1.75em;height:1.75em;border-radius:1em;display:grid;place-items:center;font-size:clamp(12px,1.2vw,15px);font-weight:600}
-#days .now span{background:var(--ink);color:#fff}
-.side{flex:1 1 280px;display:grid;gap:32px}
+#days svg{position:absolute;left:18%;top:20%;width:78%;height:76%;transition:scale .25s var(--pop)}
+#days .fresh{animation-delay:.32s}
+#days span{position:absolute;left:4px;top:4px;z-index:1;min-width:1.4em;padding:0 .25em;border-radius:1em;font:700 clamp(16px,1.6vw,21px)/1.35 var(--hand);text-align:center}
+#days .now span{background:var(--blue);color:#fff}
+@media (hover:hover){#days button:enabled:hover{background:var(--pale)}#days button:hover svg{scale:1.08}}
+@media(max-width:480px){#days>*{aspect-ratio:5/6}#days span{left:1px;top:1px}#days svg{left:6%;top:28%;width:88%;height:70%}}
+.side{flex:1 1 300px;display:grid;gap:32px}
 .sum{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px;font-size:15px;color:var(--soft)}
-.sum strong{display:block;font-size:36px;line-height:1.2;color:var(--blue)}
-#one{background:var(--pale);border-radius:18px;padding:24px;display:grid;gap:18px}
-#one h2{font-size:20px;line-height:1.4}#one p{color:#33427f}
+.sum strong{display:block;font:700 52px/1.1 var(--hand);color:var(--blue)}
+#one{border:2px solid var(--blue);border-radius:24px;padding:24px;display:grid;gap:18px}
+#one h2{font-size:23px;line-height:1.3;margin-bottom:4px}#one p{color:#33427f}
 #cups{display:flex;flex-wrap:wrap;gap:6px}
-#again{justify-self:start;min-height:44px;font-weight:600;text-decoration:underline;text-underline-offset:4px}
+#cups svg{animation:stamp .3s calc(var(--i)*30ms) var(--pop) backwards}
+#again{justify-self:start;min-height:44px;font:400 17px/1 var(--title);color:var(--soft);text-decoration:underline;text-underline-offset:4px}
 </style>
 <main id="calendar" hidden>
 <section class="month" aria-label="월별 기록">
@@ -148,20 +190,21 @@ nav a[aria-current=page]{background:var(--blue);color:#fff}
 
 <style>
 #stamps{width:100%;max-width:1288px;margin:0 auto;padding:40px max(5vw,20px) 64px;display:grid;gap:32px}
-#stamps h1{font-size:48px;margin-bottom:8px}#stamps h1+p{font-size:18px;max-width:560px}
+#stamps h1{font-size:clamp(44px,5vw,60px);margin-bottom:8px}#stamps h1+p{font-size:18px;max-width:560px}
 #shelf{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(230px,100%),1fr));gap:16px}
-.card{background:#f1f5ff;border-radius:20px;padding:28px 22px 22px;display:grid;gap:16px;justify-items:center;align-content:space-between;text-align:center}
-.card.on{box-shadow:inset 0 0 0 2px var(--blue)}
-.card.off{background:#fff;box-shadow:inset 0 0 0 1px #dbe4fd}.card.off .show{filter:grayscale(1);opacity:.38}
+.card{border:2px solid var(--blue);border-radius:24px;padding:28px 22px 22px;display:grid;gap:16px;justify-items:center;align-content:space-between;text-align:center}
+.card.on{background:var(--pale)}
+.card.off{border-color:var(--line)}.card.off .show{filter:grayscale(1);opacity:.38}
 .show{position:relative;width:100%;height:270px;display:grid;place-items:center}
 .show::before{content:'';position:absolute;left:50%;bottom:4px;width:120px;height:16px;margin-left:-60px;border-radius:50%;background:radial-gradient(closest-side,rgba(7,27,107,.2),transparent)}
 .spin{position:relative;width:240px;max-width:100%;height:260px;cursor:grab;touch-action:pan-y;border-radius:16px;user-select:none;-webkit-user-select:none}.spin:active{cursor:grabbing}
 .spin canvas{display:block;width:240px;height:260px;margin-left:50%;translate:-50%;pointer-events:none}
-.print{position:absolute;right:0;bottom:0;width:72px;height:72px;rotate:-8deg;pointer-events:none;filter:drop-shadow(0 0 0 #fff)}
-.card h2{font-size:20px;line-height:1.4}.card p{font-size:15px;color:var(--soft)}
+.print{position:absolute;right:0;bottom:0;width:72px;height:72px;rotate:-8deg;pointer-events:none;transition:scale .25s var(--pop)}
+.card.on .print{animation:stamp .42s var(--pop) backwards}
+@media (hover:hover){.card:hover .print{scale:1.15}}
+.card h2{font-size:23px;line-height:1.3}.card p{font-size:15px;color:var(--soft)}
 .card .foot{width:100%;min-height:48px;display:grid;align-content:center;gap:8px}
-.card .foot button{min-height:48px;border-radius:12px;background:var(--blue);color:#fff;font-weight:700}
-.card .foot button:hover:enabled{background:#0d2cae}.card .foot button:disabled{background:none;color:var(--blue)}
+.card .foot .main:disabled{background:none;border-color:transparent;color:var(--blue)}
 </style>
 <main id="stamps" hidden>
 <div><h1>도장함</h1><p id="tally"></p><p class="fine" id="hint" style="margin-top:6px">도장을 끌면 돌아가고, 누르면 바닥에 새긴 그림이 보여요.</p></div>
@@ -169,21 +212,23 @@ nav a[aria-current=page]{background:var(--blue);color:#fff}
 </main>
 
 <style>
-#press{position:fixed;inset:0;z-index:10;display:grid;place-items:center;overflow:hidden;background:rgba(255,255,255,.86);animation:show .2s;cursor:pointer}
+#press{position:fixed;inset:0;z-index:60;display:grid;place-items:center;overflow:hidden;background:rgba(255,255,255,.86);animation:show .2s;cursor:pointer}
 #press.bye{opacity:0;transition:opacity .2s}
 @keyframes show{from{opacity:0}}
-#leaf{position:relative;width:260px;height:312px;border-radius:28px;background:#f1f5ff;box-shadow:inset 0 0 0 3px var(--blue),0 18px 50px rgba(18,56,214,.16)}
-#leaf b{position:absolute;left:22px;top:14px;font-size:34px}
-#leaf svg,#leaf .shade{position:absolute;left:50px;top:116px;width:160px;height:160px}
+#leaf{position:relative;width:260px;height:312px;border:3px solid var(--blue);border-radius:24px;background:#fff;animation:sheet .3s var(--pop)}
+@keyframes sheet{from{transform:scale(.85);opacity:0}}
+#leaf b{position:absolute;left:-3px;top:-3px;padding:4px 20px 6px;border-radius:24px 0 20px 0;background:var(--blue);color:#fff;font:700 44px/1.1 var(--hand)}
+#leaf svg,#leaf .shade{position:absolute;left:47px;top:113px;width:160px;height:160px}
 #leaf svg{rotate:-8deg;visibility:hidden}
 #leaf .shade{border-radius:50%;background:radial-gradient(closest-side,rgba(7,27,107,.38),rgba(7,27,107,.2) 60%,transparent);opacity:0}
-#leaf canvas{position:absolute;left:-98px;top:-108px;width:456px;height:494px;opacity:0;transform-origin:50% 62%}
+#leaf canvas{position:absolute;left:-101px;top:-111px;width:456px;height:494px;opacity:0;transform-origin:50% 62%}
 #press.hit svg{visibility:visible}
 #press.hit #leaf{animation:thud .32s}
 @keyframes thud{0%{transform:scale(.955) translateY(7px)}40%{transform:scale(1.012) rotate(-.8deg)}70%{transform:rotate(.5deg)}to{transform:none}}
 </style>
 <div id="press" aria-hidden="true" hidden><div id="leaf"><b></b><svg><use/></svg><div class="shade"></div><canvas></canvas></div></div>
 <script src="sea.js"></script>
+<script src="fx.js"></script>
 <script src="handles.js"></script>
 <script src="app.js"></script>
 </body>
