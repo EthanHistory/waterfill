@@ -1,0 +1,816 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>물오름</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Gasoek+One&family=IBM+Plex+Sans+KR:wght@400;600;700&display=swap">
+<style>
+body{margin:0;background:#ffffff}
+a{color:#071b6b}a:hover{color:#1238d6}
+button{cursor:pointer;-webkit-tap-highlight-color:transparent}button:disabled{cursor:default}
+a:focus-visible,button:focus-visible{outline:3px solid #ff7a59;outline-offset:2px}
+@keyframes stamp{from{transform:scale(1.9);opacity:0}60%{transform:scale(.93);opacity:1}to{transform:none}}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+</helmet>
+<div style="min-height: 100vh; box-sizing: border-box; background: #ffffff; color: #071b6b; font-family: 'IBM Plex Sans KR', sans-serif; display: flex; flex-direction: column; overflow: hidden">
+<svg width="0" height="0" aria-hidden="true" style="position: absolute">
+<defs><clipPath id="stampround"><circle cx="50" cy="50" r="48"></circle></clipPath></defs>
+<symbol id="whalestamp" viewBox="0 0 100 100">
+<circle cx="50" cy="50" r="48" fill="#1238d6"></circle>
+<g clip-path="url(#stampround)">
+<path d="M50 34C43 24 31 20 16 22C18 34 27 39 35 43C43 47 45 55 43 64C41 71 36 75 30 79H70C64 75 59 71 57 64C55 55 57 47 65 43C73 39 82 34 84 22C69 20 57 24 50 34Z" fill="#ffffff"></path>
+<path d="M-4 76C8 68 20 68 32 75S56 82 68 75S92 68 104 76V104H-4Z" fill="#1238d6"></path>
+<path d="M-4 76C8 68 20 68 32 75S56 82 68 75S92 68 104 76" fill="none" stroke="#ffffff" stroke-width="5"></path>
+</g>
+</symbol>
+</svg>
+<header style="display: flex; align-items: center; justify-content: space-between; gap: 16px; padding: 20px max(5vw, 20px) 0; min-height: 48px">
+<svg width="36" height="36" viewBox="0 0 64 64" role="img" aria-label="물오름">
+<defs><clipPath id="navcup"><rect x="4" y="4" width="56" height="56" rx="13"></rect></clipPath></defs>
+<g clip-path="url(#navcup)"><path d="M-4 32 C8 25 20 25 32 32 S56 39 68 32 V70 H-4 Z" fill="#1238d6"></path></g>
+<rect x="8" y="8" width="48" height="48" rx="9" fill="none" stroke="#1238d6" stroke-width="8"></rect>
+</svg>
+<sc-if value="{{ member }}" hint-placeholder-val="{{ true }}">
+<nav aria-label="탭" style="display: flex; gap: 4px; padding: 4px; border-radius: 16px; background: #eaf0ff">
+<button type="button" class="tab" aria-pressed="{{ onDrink }}" onClick="{{ toDrink }}" style="min-height: 44px; padding: 0 20px; border: 0; border-radius: 12px; background: {{ drinkBg }}; color: {{ drinkInk }}; font: 600 16px 'IBM Plex Sans KR', sans-serif">물 마시기</button>
+<button type="button" class="tab" aria-pressed="{{ onCal }}" onClick="{{ toCal }}" style="min-height: 44px; padding: 0 20px; border: 0; border-radius: 12px; background: {{ calBg }}; color: {{ calInk }}; font: 600 16px 'IBM Plex Sans KR', sans-serif">달력</button>
+</nav>
+</sc-if>
+</header>
+<div style="flex: 1 1 auto; display: {{ stageShow }}; flex-wrap: wrap; align-items: stretch">
+<sc-if value="{{ onStart }}" hint-placeholder-val="{{ false }}">
+<div style="flex: 1 1 360px; min-width: 0; box-sizing: border-box; padding: 32px 20px 32px max(5vw, 20px); display: flex; flex-direction: column; justify-content: center; align-items: flex-start; gap: 24px">
+<div style="display: flex; flex-direction: column; gap: 10px">
+<h1 style="margin: 0; font-family: 'Gasoek One', 'IBM Plex Sans KR', sans-serif; font-weight: 400; font-size: clamp(38px, 4.2vw, 54px); line-height: 1.15; color: #1238d6; word-break: keep-all">하루에 얼마나 마실까요?</h1>
+<p style="margin: 0; font-size: 18px; line-height: 1.5; word-break: keep-all">성별에 맞춰 하루 목표를 정해드려요.</p>
+</div>
+<div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; width: 100%; max-width: 420px">
+<sc-for list="{{ picks }}" as="p" hint-placeholder-count="2">
+<button type="button" class="sex" aria-pressed="{{ p.on }}" onClick="{{ p.pick }}" style="min-height: 116px; padding: 16px 18px; border: 0; border-radius: 16px; background: {{ p.bg }}; color: {{ p.ink }}; font-family: inherit; text-align: left; display: flex; flex-direction: column; justify-content: space-between">
+<span style="font-size: 18px; font-weight: 700">{{ p.name }}</span>
+<span style="font-size: 16px"><strong style="font-size: 28px">{{ p.cups }}잔</strong> {{ p.liter }}</span>
+</button>
+</sc-for>
+</div>
+<div style="display: flex; align-items: center; justify-content: space-between; gap: 12px; width: 100%; max-width: 420px">
+<span style="flex: none; font-size: 16px; font-weight: 600; white-space: nowrap">하루 목표</span>
+<div style="display: flex; align-items: center; gap: 4px">
+<button type="button" class="less" aria-label="목표 한 잔 줄이기" onClick="{{ less }}" style="width: 44px; height: 44px; border: 1px solid #b9c7f2; border-radius: 12px; background: #ffffff; color: #071b6b; font-size: 20px">−</button>
+<strong aria-live="polite" style="font-size: 18px; min-width: 5.4em; text-align: center; white-space: nowrap">{{ goalText }}</strong>
+<button type="button" class="more" aria-label="목표 한 잔 늘리기" onClick="{{ more }}" style="width: 44px; height: 44px; border: 1px solid #b9c7f2; border-radius: 12px; background: #ffffff; color: #071b6b; font-size: 20px">+</button>
+</div>
+</div>
+<button id="begin" type="button" onClick="{{ begin }}" style="min-height: 56px; width: 100%; max-width: 420px; border: 0; border-radius: 14px; background: #1238d6; color: #ffffff; font: 700 18px 'IBM Plex Sans KR', sans-serif">이 목표로 시작하기</button>
+<p style="margin: 0; max-width: 420px; font-size: 14px; line-height: 1.6; color: #45538c; word-break: keep-all">한 잔은 200ml예요. 유럽식품안전청(EFSA)의 하루 수분 충분섭취량(여성 2.0L, 남성 2.5L)에서 음식으로 먹는 약 20%를 뺀 양입니다. 임신 중이거나 신장·심장 질환이 있다면 의사와 목표를 정하세요.</p>
+</div>
+</sc-if>
+<sc-if value="{{ onDrink }}" hint-placeholder-val="{{ true }}">
+<div style="flex: 1 1 360px; min-width: 0; box-sizing: border-box; padding: 32px 20px 32px max(5vw, 20px); display: flex; flex-direction: column; justify-content: center; align-items: flex-start; gap: 24px">
+<h1 style="margin: 0; font-family: 'Gasoek One', 'IBM Plex Sans KR', sans-serif; font-weight: 400; font-size: clamp(76px, 10.5vw, 148px); line-height: 1; white-space: nowrap; color: #1238d6">물오름</h1>
+<p style="margin: 0; font-size: 21px; line-height: 1.5; font-weight: 600; word-break: keep-all; max-width: 340px">물병을 다 채우면 오늘 달력에 고래 도장이 찍혀요.</p>
+<div style="display: flex; flex-wrap: wrap; align-items: center; gap: 12px">
+<button id="drink" type="button" onClick="{{ drink }}" style="min-height: 56px; padding: 0 28px; border: 0; border-radius: 14px; background: #1238d6; color: #ffffff; font: 700 18px 'IBM Plex Sans KR', sans-serif">{{ label }}</button>
+<button id="undo" type="button" disabled="{{ empty }}" onClick="{{ undo }}" style="min-height: 56px; padding: 0 16px; border: 0; border-radius: 14px; background: transparent; color: {{ undoInk }}; font: 600 16px 'IBM Plex Sans KR', sans-serif">한 잔 빼기</button>
+</div>
+<div style="display: flex; align-items: center; gap: 16px; min-height: 84px">
+<sc-if value="{{ full }}" hint-placeholder-val="{{ false }}"><svg width="84" height="84" viewBox="0 0 100 100" role="img" aria-label="고래 도장" style="flex: none; animation: {{ heroAnim }}"><g transform="rotate(-8 50 50)"><use href="#whalestamp"></use></g></svg></sc-if>
+<span aria-live="polite" style="font-size: 17px; line-height: 1.5; font-weight: 600; word-break: keep-all">{{ status }}</span>
+</div>
+</div>
+</sc-if>
+<div ref="{{ setStage }}" onPointerMove="{{ lean }}" onPointerLeave="{{ rest }}" style="position: relative; flex: 2 1 480px; min-width: 0; min-height: 560px">
+<canvas ref="{{ setGlass }}" role="img" aria-label="마신 만큼 물이 차오르는 투명한 물병과 그 둘레를 헤엄치는 고래, 열대어, 거북" style="position: absolute; left: -12%; top: 0; width: 124%; height: 100%; pointer-events: none"></canvas>
+</div>
+</div>
+<sc-if value="{{ onCal }}" hint-placeholder-val="{{ false }}">
+<section aria-label="물 달력" style="box-sizing: border-box; width: 100%; padding: 40px max(5vw, 20px) 64px">
+<div style="max-width: 1160px; margin: 0 auto; display: flex; flex-wrap: wrap; gap: 48px; align-items: flex-start">
+<div style="flex: 999 1 520px; min-width: 0; display: flex; flex-direction: column; gap: 20px">
+<div style="display: flex; align-items: center; justify-content: space-between; gap: 12px">
+<h1 style="margin: 0; font-family: 'Gasoek One', 'IBM Plex Sans KR', sans-serif; font-weight: 400; font-size: 48px; line-height: 1.1; color: #1238d6"><span style="font: 600 18px 'IBM Plex Sans KR', sans-serif; color: #45538c; margin-right: 10px">{{ year }}</span>{{ month }}</h1>
+<div style="display: flex; gap: 8px">
+<button id="prev" type="button" aria-label="이전 달" onClick="{{ prev }}" style="width: 44px; height: 44px; border: 1px solid #b9c7f2; border-radius: 12px; background: #ffffff; color: #071b6b; font-size: 20px; display: grid; place-items: center"><svg width="18" height="18" viewBox="0 0 18 18" aria-hidden="true"><path d="M11 3L5 9L11 15" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"></path></svg></button>
+<button id="next" type="button" aria-label="다음 달" disabled="{{ atNow }}" onClick="{{ next }}" style="width: 44px; height: 44px; border: 1px solid #b9c7f2; border-radius: 12px; background: #ffffff; color: {{ nextInk }}; font-size: 20px; display: grid; place-items: center"><svg width="18" height="18" viewBox="0 0 18 18" aria-hidden="true"><path d="M7 3L13 9L7 15" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"></path></svg></button>
+</div>
+</div>
+<div>
+<div aria-hidden="true" style="display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); font-size: 14px; font-weight: 600; color: #45538c; text-align: center; padding-bottom: 10px">
+<span>일</span><span>월</span><span>화</span><span>수</span><span>목</span><span>금</span><span>토</span>
+</div>
+<div style="display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: clamp(3px, 0.6vw, 8px)">
+<sc-for list="{{ days }}" as="d" hint-placeholder-count="31">
+<button type="button" class="day" aria-label="{{ d.say }}" aria-pressed="{{ d.picked }}" disabled="{{ d.later }}" onClick="{{ d.pick }}" style="grid-column-start: {{ d.col }}; position: relative; aspect-ratio: 5 / 6; min-width: 0; padding: 0; border: 0; border-radius: clamp(8px, 1.1vw, 14px); overflow: hidden; background: {{ d.ground }}; box-shadow: inset 0 0 0 {{ d.ring }}; color: #071b6b; font-family: inherit">
+<span style="position: absolute; left: 0; right: 0; bottom: 0; height: {{ d.water }}; background: #a9c8ff; border-top: {{ d.line }}"></span>
+<sc-if value="{{ d.done }}" hint-placeholder-val="{{ false }}"><span style="position: absolute; left: 0; right: 0; top: 35%; bottom: 7%; transform: rotate({{ d.turn }})"><svg width="100%" height="100%" aria-hidden="true" style="display: block; animation: {{ d.anim }}"><use href="#whalestamp"></use></svg></span></sc-if>
+<span style="position: absolute; left: 5%; top: 5%; min-width: 1.75em; height: 1.75em; border-radius: 1em; display: grid; place-items: center; font-size: clamp(12px, 1.2vw, 15px); font-weight: 600; background: {{ d.badge }}; color: {{ d.ink }}">{{ d.n }}</span>
+</button>
+</sc-for>
+</div>
+</div>
+</div>
+<div style="flex: 1 1 280px; min-width: 0; display: flex; flex-direction: column; gap: 32px">
+<div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px">
+<div style="display: flex; flex-direction: column; gap: 4px"><span style="font-size: 15px; color: #45538c">이달의 도장</span><strong id="stamps" style="font-size: 36px; line-height: 1.1; color: #1238d6">{{ stamps }}개</strong></div>
+<div style="display: flex; flex-direction: column; gap: 4px"><span style="font-size: 15px; color: #45538c">이어 온 날</span><strong id="streak" style="font-size: 36px; line-height: 1.1; color: #1238d6">{{ streak }}일</strong></div>
+</div>
+<div style="background: #eaf0ff; border-radius: 18px; padding: 24px; display: flex; flex-direction: column; gap: 18px">
+<div style="display: flex; flex-direction: column; gap: 4px" aria-live="polite">
+<h2 style="margin: 0; font-size: 20px; font-weight: 700">{{ selName }}</h2>
+<span id="note" style="font-size: 16px; color: #33427f">{{ selNote }}</span>
+</div>
+<div aria-hidden="true" style="display: flex; flex-wrap: wrap; gap: 6px">
+<sc-for list="{{ cupsRow }}" as="k" hint-placeholder-count="8">
+<svg width="32" height="32" viewBox="0 0 64 64"><rect x="8" y="8" width="48" height="48" rx="9" fill="#ffffff"></rect><path d="M8 24 C18 18 24 18 32 24 S48 30 56 24 V56 H8 Z" fill="{{ k.fill }}"></path><rect x="8" y="8" width="48" height="48" rx="9" fill="none" stroke="{{ k.edge }}" stroke-width="7"></rect></svg>
+</sc-for>
+</div>
+</div>
+<div style="display: flex; align-items: center; justify-content: space-between; gap: 12px">
+<span style="flex: none; font-size: 16px; font-weight: 600; white-space: nowrap">하루 목표</span>
+<div style="display: flex; align-items: center; gap: 4px">
+<button type="button" class="less" aria-label="목표 한 잔 줄이기" onClick="{{ less }}" style="width: 44px; height: 44px; border: 1px solid #b9c7f2; border-radius: 12px; background: #ffffff; color: #071b6b; font-size: 20px">−</button>
+<strong aria-live="polite" style="font-size: 18px; min-width: 5.4em; text-align: center; white-space: nowrap">{{ goalText }}</strong>
+<button type="button" class="more" aria-label="목표 한 잔 늘리기" onClick="{{ more }}" style="width: 44px; height: 44px; border: 1px solid #b9c7f2; border-radius: 12px; background: #ffffff; color: #071b6b; font-size: 20px">+</button>
+</div>
+</div>
+<sc-if value="{{ sample }}" hint-placeholder-val="{{ true }}"><p style="margin: 0; font-size: 14px; color: #45538c">지난 날짜의 기록은 예시예요.</p></sc-if>
+</div>
+</div>
+</section>
+</sc-if>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"view":{"editor":"enum","options":["start","drink","calendar"],"default":"drink"},"goal":{"editor":"int","default":8,"min":3,"max":12},"whale":{"editor":"boolean","default":true},"$preview":{"width":1280,"height":800}}'>
+const VERT = 'attribute vec2 a;void main(){gl_Position=vec4(a,0.,1.);}';
+// 1단계: 입체 고래를 글자 한 칸이 점 하나인 작은 그림으로 그린다
+const WHALE = `
+precision highp float;
+uniform vec2 res; uniform float aspect, orbit, beat, lift, climb;
+const float F = 3.75, S = 1.04, RAD = 1.27;
+const vec3 RO = vec3(0., 1.35, 7.4), AIM = vec3(0., .02, 0.);
+float smin(float a, float b, float k){ float h = clamp(.5 + .5 * (b - a) / k, 0., 1.); return mix(b, a, h) - k * h * (1. - h); }
+float ell(vec3 p, vec3 r){ float a = length(p / r), b = length(p / (r * r)); return a * (a - 1.) / max(b, .001); }
+mat2 rot(float a){ float c = cos(a), s = sin(a); return mat2(c, -s, s, c); }
+// 머리에서 꼬리로 흐르는 물결과, 도는 쪽으로 휘는 등뼈
+vec3 pose(vec3 p){
+  float w = clamp((.55 - p.x) / 1.7, 0., 1.15);
+  p.y -= .20 * w * w * sin(beat + p.x * 1.9) - .02 * sin(beat + 1.2);
+  p.z += .17 * p.x * p.x - .05;
+  return p;
+}
+float girth(float s){ return .68 * pow(s, .52) * pow(1. - s, 1.10) + .045 * s; }
+float map(vec3 q){
+  vec3 p = pose(q);
+  float s = clamp((1. - p.x) * .5, .0005, .9995), dx = p.x - (1. - 2. * s);
+  float chin = .05 * smoothstep(.75, .15, s) * smoothstep(0., .2, s);
+  float e = length(vec2((p.y + chin) * 1.04, p.z * 1.02)) - girth(s);
+  float d = abs(dx) < .002 ? e : length(vec2(dx, max(e, 0.)));
+  vec3 a = vec3(p.x, p.y, abs(p.z));
+  // 꼬리지느러미
+  vec3 t = a - vec3(-.98, .0, .0);
+  t.xy = rot(.55 * cos(beat - 1.7)) * t.xy;
+  t.x += t.z * .52 - .02; 
+  d = smin(d, ell(t - vec3(-.05, 0., .20), vec3(.16, .036, .36)), .06);
+  // 가슴지느러미
+  vec3 f = a - vec3(.36, -.13, .20);
+  f.yz = rot(.55 + .22 * sin(beat * .5 + .6)) * f.yz;
+  f.x += f.z * .62;
+  d = smin(d, ell(f - vec3(0., 0., .16), vec3(.115, .034, .27)), .05);
+  // 등지느러미
+  vec3 b = p - vec3(-.46, .13, 0.); b.x += b.y * 1.1;
+  d = smin(d, ell(b, vec3(.11, .075, .03)), .05);
+  return d;
+}
+void main(){
+  vec2 u = (gl_FragCoord.xy * 2. / res - 1.) * vec2(aspect, 1.);
+  vec3 f = normalize(AIM - RO), x = normalize(cross(f, vec3(0., 1., 0.))), y = cross(x, f);
+  vec3 rd = normalize(mat3(x, y, f) * vec3(u, F));
+  float c = cos(orbit), s = sin(orbit);
+  vec3 pos = vec3(RAD * c, lift, RAD * s);
+  vec3 fw = normalize(vec3(s, climb, -c)), side = normalize(cross(fw, vec3(-.10 * c, 1., .42 - .10 * s))), top = cross(side, fw);
+  mat3 M = mat3(fw, top, side);
+  vec3 o = (RO - pos) * M / S, d = rd * M;
+  float b = dot(o, d), h = b * b - dot(o, o) + 1.9;
+  if (h < 0.) discard;
+  float t = -b - sqrt(h), e = 1., far = t + 2. * sqrt(h);
+  for (int i = 0; i < 90; i++) { e = map(o + d * t); if (e < .004 || t > far) break; t += e * .62; }
+  if (e > .012) discard;
+  vec3 q = o + d * t; vec2 k = vec2(.006, -.006);
+  vec3 n = normalize(k.xyy * map(q + k.xyy) + k.yyx * map(q + k.yyx) + k.yxy * map(q + k.yxy) + k.xxx * map(q + k.xxx));
+  vec3 p = pose(q), w = M * n;
+  float sz = (1. - p.x) * .5, r = girth(clamp(sz, .001, .999));
+  float lit = .5 + .5 * dot(w, normalize(vec3(-.45, .8, .55)));
+  float rim = pow(1. - max(dot(n, -d), 0.), 2.5);
+  // 등은 짙고 배는 밝다
+  float back = smoothstep(-.085, .0, p.y + .05 * sin(p.x * 7.) + .06 * smoothstep(-.1, -.8, p.x));
+  float body = step(abs(p.z), r + .03);
+  float ink = mix(.42 - .34 * lit, 1.46 - .96 * lit, back);
+  float tone = mix(.14, .60 + .75 * (1. - lit), back);
+  float throat = (1. - back) * smoothstep(-.25, .0, p.x) * body;
+  ink += throat * .30 * smoothstep(.1, .7, sin(p.y * 62.)); tone += throat * .18 * smoothstep(.1, .7, sin(p.y * 62.));
+  ink += rim * .28; tone += rim * .22 * (1. - back);
+  if (abs(p.z) > r + .02) { ink = mix(ink, .95 - .5 * lit, .8); tone = max(tone, .58); }
+  float mouth = abs(p.y + .055 + .10 * (.95 - p.x) * step(p.x, .95)) ;
+  if (p.x > .52 && mouth < .017) { ink = 1.; tone = 1.; }
+  float eye = length(vec2(p.x - .56, p.y + .035));
+  if (eye < .055 && body > .5) { ink = .10; tone = .3; }
+  if (eye < .026 && body > .5) { ink = 1.; tone = 1.; }
+  float front = step(0., (pos + M * q * S).z);
+  gl_FragColor = vec4(clamp(ink, .03, 1.), clamp(tone, 0., 1.), front * 30. / 255., 1.);
+}`;
+// 열대어(1 검정, 2 주황)와 거북(3). 고래와 같은 방식으로 같은 그림 위에 그린다
+const CRITTER = `
+precision highp float;
+uniform vec2 res; uniform float aspect, beat, kind, size; uniform vec3 pos, head;
+const float F = 3.75;
+const vec3 RO = vec3(0., 1.35, 7.4), AIM = vec3(0., .02, 0.);
+float smin(float a, float b, float k){ float h = clamp(.5 + .5 * (b - a) / k, 0., 1.); return mix(b, a, h) - k * h * (1. - h); }
+float ell(vec3 p, vec3 r){ float a = length(p / r), b = length(p / (r * r)); return a * (a - 1.) / max(b, .001); }
+mat2 rot(float a){ float c = cos(a), s = sin(a); return mat2(c, -s, s, c); }
+vec3 pose(vec3 p){
+  if (kind > 2.5) return p;
+  float w = clamp((.6 - p.x) / 1.6, 0., 1.1);
+  p.z += .30 * w * w * sin(beat + p.x * 2.2);
+  return p;
+}
+float fish(vec3 p){
+  bool tall = kind < 1.5;
+  float d = ell(p - vec3(.12, 0., 0.), tall ? vec3(.62, .52, .17) : vec3(.74, .44, .22));
+  d = smin(d, ell(p - vec3(-.52, 0., 0.), vec3(.26, .13, .08)), .10);
+  vec3 a = vec3(p.x, abs(p.y), abs(p.z));
+  // 갈라진 꼬리
+  vec3 t = a - vec3(-.80, .13, 0.); t.xy = rot(-.55) * t.xy;
+  d = smin(d, ell(t, vec3(.27, .13, .035)), .06);
+  // 등과 배 지느러미: 검은 물고기는 길게 뒤로 뻗는다
+  vec3 b = p - vec3(tall ? -.06 : -.05, tall ? .56 : .38, 0.);
+  b.x += b.y * (tall ? .85 : .5);
+  d = smin(d, ell(b, tall ? vec3(.20, .50, .035) : vec3(.42, .17, .04)), .06);
+  vec3 c = p - vec3(tall ? -.08 : -.18, tall ? -.54 : -.36, 0.);
+  c.x -= c.y * (tall ? .85 : .5);
+  d = smin(d, ell(c, tall ? vec3(.18, .46, .035) : vec3(.26, .15, .04)), .06);
+  vec3 f = a - vec3(.20, 0., .17); f.y = p.y + .08;
+  f.xz = rot(.7 + .35 * sin(beat * 1.3)) * f.xz;
+  return smin(d, ell(f - vec3(-.12, -.03, 0.), vec3(.17, .10, .03)), .03);
+}
+float turtle(vec3 p){
+  float dome = ell(p - vec3(-.05, -.04, 0.), vec3(.68, .36, .54));
+  float d = smin(max(dome, -p.y - .08), ell(p - vec3(-.05, -.07, 0.), vec3(.64, .11, .50)), .05);
+  d = smin(d, ell(p - vec3(.70, .0, 0.), vec3(.20, .09, .10)), .06);
+  d = smin(d, ell(p - vec3(.90, .05 + .02 * sin(beat), 0.), vec3(.19, .135, .13)), .05);
+  vec3 a = vec3(p.x, p.y, abs(p.z));
+  // 앞발은 날갯짓하듯, 뒷발은 살짝
+  vec3 f = a - vec3(.40, -.06, .36); f.yz = rot(.10 + .55 * sin(beat)) * f.yz; f.x += f.z * f.z * 1.1 + f.z * .15;
+  d = smin(d, ell(f - vec3(0., 0., .30), vec3(.16, .040, .42)), .05);
+  vec3 g = a - vec3(-.52, -.07, .28); g.yz = rot(.25 * sin(beat + 1.8)) * g.yz; g.x += g.z * .8;
+  return smin(d, ell(g - vec3(0., 0., .14), vec3(.13, .035, .22)), .05);
+}
+float map(vec3 q){ vec3 p = pose(q); return kind > 2.5 ? turtle(p) : fish(p); }
+float hexline(vec2 h){
+  vec2 r = vec2(1., 1.732), k = r * .5, a = mod(h, r) - k, b = mod(h - k, r) - k, g = abs(dot(a, a) < dot(b, b) ? a : b);
+  return max(dot(g, normalize(r)), g.x);
+}
+float band(float x, float at, float w){ return step(abs(x - at), w); }
+void main(){
+  vec2 u = (gl_FragCoord.xy * 2. / res - 1.) * vec2(aspect, 1.);
+  vec3 f = normalize(AIM - RO), x = normalize(cross(f, vec3(0., 1., 0.))), y = cross(x, f);
+  vec3 rd = normalize(mat3(x, y, f) * vec3(u, F));
+  vec3 fw = normalize(head), side = normalize(cross(fw, vec3(0., 1., kind > 2.5 ? .75 : .10))), top = cross(side, fw);
+  mat3 M = mat3(fw, top, side);
+  vec3 o = (RO - pos) * M / size, d = rd * M;
+  float b = dot(o, d), h = b * b - dot(o, o) + 1.8;
+  if (h < 0.) discard;
+  float t = -b - sqrt(h), e = 1., far = t + 2. * sqrt(h);
+  for (int i = 0; i < 80; i++) { e = map(o + d * t); if (e < .004 || t > far) break; t += e * .6; }
+  if (e > .014) discard;
+  vec3 q = o + d * t; vec2 k = vec2(.006, -.006);
+  vec3 n = normalize(k.xyy * map(q + k.xyy) + k.yyx * map(q + k.yyx) + k.yxy * map(q + k.yxy) + k.xxx * map(q + k.xxx));
+  vec3 p = pose(q), w = M * n;
+  float lit = .5 + .5 * dot(w, normalize(vec3(-.45, .8, .55))), ink, tone;
+  if (kind > 2.5) {
+    bool shell = p.y > -.05 && length((p.xz - vec2(-.05, 0.)) / vec2(.69, .55)) < 1.;
+    if (shell) {
+      ink = 1.02 - .55 * lit; tone = .55 + .3 * (1. - lit);
+      if (hexline(p.xz * 3. + vec2(.5, .866)) > .40) { ink = 1.; tone = 1.; }
+    } else {
+      ink = .80 - .50 * lit; tone = .28;
+      if (sin(p.x * 21.) * sin(p.z * 21.) > .45) { ink = .8; tone = .62; }
+    }
+    if (length(vec2(p.x - .96, p.y - .08)) < .045 && abs(p.z) > .05) { ink = 1.; tone = 1.; }
+  } else if (kind < 1.5) {
+    ink = 1.14 - .42 * lit; tone = .98 - .22 * lit;
+    float s = p.x - p.y * p.y * .35;
+    if (band(s, .34, .045) + band(s, -.06, .045) + band(s, -.42, .045) > 0. && abs(p.y) < .62) { ink = .26; tone = .05; }
+    float eye = length(vec2(p.x - .55, p.y - .07));
+    if (eye < .085) { ink = .15; tone = 0.; }
+    if (eye < .04) { ink = 1.; tone = 1.; }
+  } else {
+    ink = .98 - .58 * lit; tone = .50 + .22 * (1. - lit);
+    float s = p.x + p.y * p.y * .4, m = min(abs(s - .40), min(abs(s + .06), abs(s + .56)));
+    if (m < .125 && abs(p.y) < .5) { ink = .95; tone = 1.; }
+    if (m < .075 && abs(p.y) < .5) { ink = .22; tone = .02; }
+    float eye = length(vec2(p.x - .66, p.y - .08));
+    if (eye < .05) { ink = 1.; tone = 1.; }
+  }
+  ink += pow(1. - max(dot(n, -d), 0.), 2.5) * .22;
+  float front = step(0., pos.z);
+  gl_FragColor = vec4(clamp(ink, .03, 1.), clamp(tone, 0., 1.), (kind * 2. + front) * 30. / 255., 1.);
+}`;
+// 2단계: 칸마다 명암과 윤곽 방향에 맞는 글자를 고른다. 칸의 위치는 움직이지 않는다
+const TYPE = `
+precision highp float;
+uniform vec2 res, cells; uniform float cell, front, paper; uniform sampler2D whale, atlas;
+vec4 at(vec2 c){ return texture2D(whale, (c + .5) / cells); }
+void main(){
+  vec2 g = gl_FragCoord.xy / cell, c = floor(g), l = fract(g);
+  vec4 v = at(c);
+  float code = floor(v.b * 255. / 30. + .5), who = floor(code * .5);
+  bool on = v.a > .5 && abs(code - who * 2. - front) < .5;
+  if (!on) { gl_FragColor = vec4(paper); return; }
+  float L = at(c - vec2(1., 0.)).a, R = at(c + vec2(1., 0.)).a, D = at(c - vec2(0., 1.)).a, U = at(c + vec2(0., 1.)).a;
+  float A = at(c + vec2(-1., 1.)).a, B = at(c + vec2(1., 1.)).a, C = at(c + vec2(-1., -1.)).a, E = at(c + vec2(1., -1.)).a;
+  vec2 e = vec2(B + 2. * R + E - A - 2. * L - C, A + 2. * U + B - C - 2. * D - E);
+  float id = 4. + floor(min(v.r, .999) * 7.);
+  if (dot(e, e) > 3.) {
+    float a = atan(e.y, e.x) / 3.14159265 * 4.;
+    float o = mod(floor(a + 4.5), 4.);
+    id = o; // 0 ㅣ, 1 역사선, 2 ㅡ, 3 사선
+  }
+  float m = texture2D(atlas, vec2((id + clamp(l.x, .02, .98)) / 16., l.y)).r;
+  vec3 lo = vec3(.55, .70, .97), mi = vec3(.16, .40, .93), hi = vec3(.03, .10, .42);
+  if (who > 2.5) { lo = vec3(.68, .66, .42); mi = vec3(.47, .46, .22); hi = vec3(.20, .21, .08); }
+  else if (who > 1.5) { lo = vec3(.86, .80, .74); mi = vec3(.97, .43, .04); hi = vec3(.40, .13, .02); }
+  else if (who > .5) { lo = vec3(.74, .74, .76); mi = vec3(.30, .30, .33); hi = vec3(.04, .04, .06); }
+  vec3 col = v.g < .5 ? mix(lo, mi, v.g * 2.) : mix(mi, hi, v.g * 2. - 1.);
+  gl_FragColor = vec4(mix(mix(vec3(1.), col, .03 + .15 * v.g), col, m), 1.);
+}`;
+const FRAG = `
+precision highp float;
+uniform vec2 res; uniform float level, tilt, slosh, goal; uniform sampler2D grid;
+const float F = 3.75;
+const vec3 RO = vec3(0., 1.35, 7.4);
+const vec3 AIM = vec3(0., .02, 0.);
+mat3 cam; mat2 R;
+
+float box(vec2 p, vec2 b, float r){ vec2 q = abs(p) - b + r; return length(max(q, 0.)) + min(max(q.x, q.y), 0.) - r; }
+// 병의 옆모습을 한 바퀴 돌린 입체
+float groove(float y, float at){ y = (y - at) / .038; return exp(-y * y); }
+float prof(vec2 q){
+  float body = box(q - vec2(0., -.62), vec2(.70, .92), .16);
+  // 둥근 어깨
+  vec2 e = q - vec2(0., .27), rr = vec2(.70, .84);
+  float a = length(e / rr), dome = a * (a - 1.) / max(length(e / (rr * rr)), .001);
+  float neck = box(q - vec2(0., 1.0), vec2(.30, .28), .02);
+  float d = min(body, dome);
+  float h = max(.10 - abs(d - neck), 0.) / .10;
+  d = min(d, neck) - h * h * .025;
+  // 몸통의 가로 홈
+  float g = groove(q.y, .20) + groove(q.y, -.17) + groove(q.y, -.54) + groove(q.y, -.91) + groove(q.y, -1.24);
+  return d + .026 * g * smoothstep(.3, .6, q.x);
+}
+float glass(vec3 p){ return prof(vec2(length(p.xz), p.y)); }
+float cap(vec3 p){ vec2 q = vec2(length(p.xz), p.y); return min(box(q - vec2(0., 1.41), vec2(.365, .19), .045), box(q - vec2(0., 1.185), vec2(.385, .03), .02)); }
+vec3 up(){ float s = slosh - tilt; return vec3(sin(s), cos(s), 0.); }
+float top(vec3 p){ return dot(p - vec3(0., level, 0.), up()); }
+float water(vec3 p){ return max(glass(p) + .065, top(p)); }
+vec3 nGlass(vec3 p){
+  vec2 q = vec2(length(p.xz), p.y), e = vec2(.002, 0.);
+  vec2 g = vec2(prof(q + e) - prof(q - e), prof(q + e.yx) - prof(q - e.yx));
+  return normalize(vec3(p.xz / max(q.x, .001) * g.x, g.y).xzy);
+}
+vec3 nCap(vec3 p){ vec2 e = vec2(.002, 0.); return normalize(vec3(cap(p + e.xyy) - cap(p - e.xyy), cap(p + e.yxy) - cap(p - e.yxy), cap(p + e.yyx) - cap(p - e.yyx))); }
+
+// 병 뒤에 있는 글자 격자를 굴절된 방향으로 읽는다
+vec3 behind(vec3 p, vec3 d){
+  d.z = min(d.z, -.25);
+  vec3 w = p + d * ((-1.7 - p.z) / d.z);
+  w.xy = R * w.xy;
+  vec3 c = (w - RO) * cam;
+  vec2 uv = F * c.xy / c.z; uv.x *= res.y / res.x;
+  return texture2D(grid, uv * .5 + .5).rgb;
+}
+float softbox(vec3 r){
+  float l = smoothstep(.10, .0, abs(r.x + .62) - .09) * smoothstep(-.35, -.1, r.y) * smoothstep(.75, .5, r.y);
+  float s = smoothstep(.05, .0, abs(r.x - .80) - .02) * smoothstep(-.4, -.1, r.y) * smoothstep(.6, .4, r.y);
+  return l + .6 * s;
+}
+void main(){
+  vec2 u = (gl_FragCoord.xy * 2. - res) / res.y;
+  vec3 f = normalize(AIM - RO), x = normalize(cross(f, vec3(0., 1., 0.))), y = cross(x, f);
+  cam = mat3(x, y, f);
+  float c = cos(tilt), s = sin(tilt);
+  R = mat2(c, s, -s, c);
+  vec3 wd = normalize(cam * vec3(u, F));
+  vec3 ro = RO, rd = wd;
+  ro.xy = ro.xy * R; rd.xy = rd.xy * R;
+
+  // 바닥 그림자와 물을 통과한 빛
+  vec4 col = vec4(0.);
+  float tg = (-1.55 - RO.y) / wd.y;
+  if (tg > 0.) {
+    vec3 g = RO + wd * tg; vec2 q = (g.xz - vec2(.22, -.12)) * vec2(1., 1.15);
+    float a = exp(-dot(q, q) * 1.5) * .30 + exp(-dot(g.xz, g.xz) * 3.2) * .25;
+    col = vec4(vec3(.07, .16, .48) * a, a);
+  }
+  if (abs(u.x) > .95) { gl_FragColor = col; return; }
+
+  float t = 5., d = 1., near = 1.; bool isCap = false;
+  for (int i = 0; i < 80; i++) {
+    vec3 p = ro + rd * t; float a = glass(p), b = cap(p);
+    d = min(a, b); isCap = b < a; near = min(near, d);
+    if (d < .001 || t > 10.) break;
+    t += d * .8;
+  }
+  float px = 2. * t / (F * res.y);
+  if (d > .004) {
+    float a = smoothstep(px * 1.2, 0., near) * .7;
+    gl_FragColor = mix(col, vec4(.30, .42, .74, 1.), a); return;
+  }
+  vec3 p = ro + rd * t, o;
+  if (isCap) {
+    vec3 n = nCap(p); float dif = .5 + .5 * dot(n, normalize(vec3(-.55, .75, .6)));
+    o = mix(vec3(.03, .10, .45), vec3(.13, .30, .92), dif);
+    o += softbox(reflect(rd, n)) * .35 + pow(1. - max(dot(n, -rd), 0.), 4.) * .25;
+    float ring = smoothstep(.014, .0, abs(p.y - 1.225)); o *= 1. - .35 * ring;
+    float side = smoothstep(.25, .10, abs(n.y)) * smoothstep(1.25, 1.27, p.y) * smoothstep(1.56, 1.53, p.y);
+    o *= 1. + .13 * side * sin(atan(p.x, p.z) * 64.);
+    gl_FragColor = vec4(o, 1.); return;
+  }
+  vec3 n = nGlass(p); float face = max(dot(n, -rd), 0.), edge = 1. - face;
+  vec3 rg = normalize(mix(rd, refract(rd, n, 1. / 1.45), .045));
+
+  // 병 안쪽: 물에 닿는지 확인
+  float k = .02, dw = 1., skim = 1.; bool wet = false;
+  float above = top(p); bool lid = false;
+  if (above > 0.) {
+    // 수면 위에서 들어온 시선은 수면과 만나는 점을 바로 구한다
+    float fall = -dot(rg, up());
+    if (fall > .001) { k = above / fall; skim = glass(p + rg * k) + .065; lid = wet = skim < 0.; }
+  }
+  if (!wet) k = .02;
+  if (!wet) for (int i = 0; i < 60; i++) {
+    vec3 q = p + rg * k; dw = water(q); skim = min(skim, dw);
+    if (dw < .0015) { wet = true; break; }
+    if (k > 3.2 || (k > .2 && glass(q) > .04)) break;
+    k += max(dw * .8, .002);
+  }
+  if (wet) {
+    vec3 a = p + rg * k; 
+    vec3 nw = lid ? up() : nGlass(a);
+    vec3 rw = refract(rg, nw, 1. / 1.33);
+    float m = .03;
+    for (int i = 0; i < 40; i++) { float e = -water(a + rw * m); if (e < .002) break; m += e * .95; }
+    vec3 b = a + rw * m; bool roof = top(b) > glass(b) + .06;
+    vec3 ne = roof ? up() : nGlass(b);
+    vec3 ex = roof ? reflect(rw, -ne) : refract(rw, -ne, 1.33);
+    if (dot(ex, ex) < .01) ex = reflect(rw, -ne);
+    ex = mix(rd, ex, .5);
+    o = behind(b, normalize(ex));
+    o *= exp(-vec3(1.25, .50, .07) * (m * .95 + .12));
+    // 아래로 갈수록 조금 깊게, 바닥에는 모인 빛
+    o *= mix(.86, 1.05, smoothstep(-1.5, level, a.y));
+    o += vec3(.25, .45, .5) * exp(-pow((a.y + 1.28) * 5., 2.)) * .35 * face;
+    if (lid) {
+      float rim = smoothstep(.07, .0, abs(glass(a) + .065));
+      o = mix(o, vec3(.62, .82, 1.), .42) ;
+      o = mix(o, vec3(.90, .97, 1.), rim * .65);
+    } else {
+      float line = smoothstep(.022, .004, abs(top(a)));
+      o = mix(o, vec3(.10, .27, .80), line * .55);
+    }
+  } else {
+    o = behind(p + rg * .5, rg) * vec3(.955, .975, .995);
+    // 뒷벽
+    float h = .3;
+    for (int i = 0; i < 24; i++) { float e = -glass(p + rg * h); if (e < .002) break; h += e; }
+    vec3 nb = nGlass(p + rg * h);
+    o *= 1. - .22 * pow(1. - abs(dot(nb, rg)), 3.);
+    o = mix(o, vec3(.22, .47, .88), smoothstep(px * 1.4, 0., skim) * .8);
+  }
+  // 유리 두께: 가장자리로 갈수록 짙어진다
+  o *= mix(vec3(1.), vec3(.42, .56, .84), pow(edge, 3.) * .9);
+  o = mix(o, vec3(1.), smoothstep(.62, .72, edge) * smoothstep(.86, .76, edge) * .38);
+  o = mix(o, vec3(1.), softbox(reflect(rd, n)) * .62);
+
+  // 한 잔마다 눈금
+  float ang = atan(p.x, p.z), v = (p.y + 1.38) / 1.98 * goal;
+  float i0 = floor(v + .5);
+  if (i0 > .5 && i0 < goal + .5) {
+    float line = smoothstep(.011, .004, abs(v - i0) * 1.98 / goal);
+    float span = smoothstep(.01, .0, abs(ang - .44) - (i0 > goal - .5 ? .17 : .09));
+    bool under = p.y < level;
+    o = mix(o, under ? vec3(1.) : vec3(.07, .22, .84), line * span * .9);
+  }
+  gl_FragColor = vec4(clamp(o, 0., 1.), 1.);
+}`;
+class Component extends DCLogic {
+  constructor(props) {
+    super(props);
+    const now = new Date(), goal = props.goal ?? 8, view = props.view ?? 'drink';
+    this.now = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+    const log = { [this.key(this.now)]: { c: view === 'start' ? 0 : 3, g: goal } };
+    // 예시 기록: 어제부터 거꾸로. 새로 가입한 사람은 빈 달력에서 시작한다
+    const past = [8, 8, 8, 5, 8, 8, 2, 8, 8, 8, 8, 6, 8, 0, 8, 8, 8, 4, 8, 8, 8, 8, 5, 8, 8, 1, 8, 8, 8, 7, 8];
+    if (view !== 'start') for (let i = 1; i <= 75; i++) {
+      const d = new Date(this.now); d.setDate(d.getDate() - i);
+      log[this.key(d)] = { c: past[(i - 1) % past.length], g: 8 };
+    }
+    this.state = { tab: view, sex: view === 'start' ? 'f' : '', sample: view !== 'start', log, goal, sel: this.key(this.now), y: now.getFullYear(), m: now.getMonth(), fresh: '' };
+    this.setStage = (el) => { this.stage = el; };
+    this.setGlass = (el) => { this.wc = el; };
+    this.fill = null; this.slosh = 0; this.sv = 0; this.tilt = 0; this.aim = 0;
+    this.time = 0;
+  }
+  key(d) { return d.getFullYear() + '-' + (d.getMonth() + 1) + '-' + d.getDate(); }
+  day(k) { return this.state.log[k] || { c: 0, g: this.state.goal }; }
+  goal() { return this.day(this.key(this.now)).g; }
+  cups() { return this.day(this.key(this.now)).c; }
+  // 한 잔 더하거나 빼기. 목표를 채우는 순간 도장이 찍힌다
+  sip(k, n) {
+    const d = this.day(k), c = Math.max(0, Math.min(d.g, d.c + n));
+    if (c === d.c) return;
+    if (k === this.key(this.now) && !this.still()) this.sv += n > 0 ? 0.75 : -0.4;
+    this.setState({ log: { ...this.state.log, [k]: { c, g: d.g } }, fresh: c >= d.g ? k : '' });
+  }
+  aimFor(n) {
+    const g = Math.max(3, Math.min(12, this.state.goal + n)), k = this.key(this.now), c = Math.min(g, this.day(k).c);
+    this.setState({ goal: g, log: { ...this.state.log, [k]: { c, g } }, fresh: c >= g ? k : '' });
+  }
+  // 여자 1.6L, 남자 2.0L를 한 잔 200ml로 나눈 목표
+  choose(sex) { this.setState({ sex }); this.aimFor((sex === 'm' ? 10 : 8) - this.state.goal); }
+  turnMonth(n) {
+    const d = new Date(this.state.y, this.state.m + n, 1);
+    this.setState({ y: d.getFullYear(), m: d.getMonth(), fresh: '' });
+  }
+  still() { return this.mq && this.mq.matches; }
+  componentDidMount() {
+    this.mq = window.matchMedia('(prefers-reduced-motion: reduce)');
+    this.initGL();
+    this.layout();
+    this.start = () => {
+      cancelAnimationFrame(this.raf);
+      this.last = performance.now();
+      if (this.still()) { this.fill = null; this.slosh = this.sv = this.tilt = this.aim = 0; this.frame(0); }
+      else this.raf = requestAnimationFrame(this.tick);
+    };
+    this.tick = (now) => {
+      const dt = Math.min(0.05, (now - this.last) / 1000);
+      if (now - this.last < 15) { this.raf = requestAnimationFrame(this.tick); return; }
+      this.last = now; this.frame(dt);
+      this.raf = requestAnimationFrame(this.tick);
+    };
+    this.mq.addEventListener('change', this.start);
+    this.ro = new ResizeObserver(() => { this.layout(); this.frame(0); });
+    this.ro.observe(this.stage);
+    this.start();
+    if (document.fonts) document.fonts.load("700 14px 'IBM Plex Sans KR'", '물ㅁㄹㅇㅅㅡㅣ').then(() => { if (this.gl) { this.atlas(); this.dirty = true; this.frame(0); } }).catch(() => {});
+  }
+  componentDidUpdate(prev) {
+    if (prev && (prev.goal ?? 8) !== (this.props.goal ?? 8)) { this.aimFor((this.props.goal ?? 8) - this.state.goal); return; }
+    if (!this.mq) return;
+    if (this.still()) this.fill = null;
+    this.dirty = true; this.frame(0);
+  }
+  componentWillUnmount() {
+    cancelAnimationFrame(this.raf);
+    if (this.ro) this.ro.disconnect();
+    if (this.mq) this.mq.removeEventListener('change', this.start);
+    if (this.gl) { const x = this.gl.getExtension('WEBGL_lose_context'); if (x) x.loseContext(); }
+  }
+  initGL() {
+    const gl = this.wc.getContext('webgl', { alpha: true, premultipliedAlpha: true, antialias: false });
+    if (!gl) return;
+    const make = (type, src) => { const s = gl.createShader(type); gl.shaderSource(s, src); gl.compileShader(s); if (!gl.getShaderParameter(s, gl.COMPILE_STATUS)) console.error(gl.getShaderInfoLog(s)); return s; };
+    const link = (src, names) => {
+      const pr = gl.createProgram();
+      gl.attachShader(pr, make(gl.VERTEX_SHADER, VERT)); gl.attachShader(pr, make(gl.FRAGMENT_SHADER, src));
+      gl.bindAttribLocation(pr, 0, 'a'); gl.linkProgram(pr);
+      if (!gl.getProgramParameter(pr, gl.LINK_STATUS)) return null;
+      const u = {}; for (const k of names) u[k] = gl.getUniformLocation(pr, k);
+      return { pr, u };
+    };
+    const target = (filter) => {
+      const tex = gl.createTexture(), fb = gl.createFramebuffer();
+      gl.bindTexture(gl.TEXTURE_2D, tex);
+      for (const k of [gl.TEXTURE_WRAP_S, gl.TEXTURE_WRAP_T]) gl.texParameteri(gl.TEXTURE_2D, k, gl.CLAMP_TO_EDGE);
+      for (const k of [gl.TEXTURE_MIN_FILTER, gl.TEXTURE_MAG_FILTER]) gl.texParameteri(gl.TEXTURE_2D, k, filter);
+      const size = (w, h) => {
+        gl.bindTexture(gl.TEXTURE_2D, tex);
+        gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, w, h, 0, gl.RGBA, gl.UNSIGNED_BYTE, null);
+        gl.bindFramebuffer(gl.FRAMEBUFFER, fb);
+        gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, tex, 0);
+      };
+      return { tex, fb, size };
+    };
+    this.pWhale = link(WHALE, ['res', 'aspect', 'orbit', 'beat', 'lift', 'climb']);
+    this.pCritter = link(CRITTER, ['res', 'aspect', 'beat', 'kind', 'size', 'pos', 'head']);
+    this.pType = link(TYPE, ['res', 'cells', 'cell', 'front', 'paper', 'whale', 'atlas']);
+    this.pGlass = link(FRAG, ['res', 'level', 'tilt', 'slosh', 'goal', 'grid']);
+    if (!this.pWhale || !this.pCritter || !this.pType || !this.pGlass) return;
+    gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer());
+    gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 3, -1, -1, 3]), gl.STATIC_DRAW);
+    gl.enableVertexAttribArray(0); gl.vertexAttribPointer(0, 2, gl.FLOAT, false, 0, 0);
+    gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
+    this.small = target(gl.NEAREST); this.back = target(gl.LINEAR);
+    this.glyphs = gl.createTexture();
+    this.gl = gl;
+    this.atlas();
+  }
+  // 글자판: 앞의 넷은 윤곽용, 나머지는 옅은 글자에서 짙은 글자 순서
+  atlas() {
+    const gl = this.gl, c = document.createElement('canvas'); c.width = 1024; c.height = 64;
+    const g = c.getContext('2d');
+    g.fillStyle = '#000'; g.fillRect(0, 0, 1024, 64); g.fillStyle = g.strokeStyle = '#fff';
+    g.lineWidth = 11; g.lineCap = 'round';
+    [[32, 6, 32, 58], [8, 8, 56, 56], [6, 32, 58, 32], [8, 56, 56, 8]].forEach((l, i) => { g.beginPath(); g.moveTo(i * 64 + l[0], l[1]); g.lineTo(i * 64 + l[2], l[3]); g.stroke(); });
+    g.textAlign = 'center'; g.textBaseline = 'alphabetic';
+    ['·', 'ㅡ', 'ㅅ', 'ㅇ', 'ㅁ', 'ㄹ', '물'].forEach((ch, i) => {
+      const x = (i + 4) * 64;
+      if (i === 0) { g.beginPath(); g.arc(x + 32, 32, 8, 0, 7); g.fill(); return; }
+      // 칸에 꽉 차도록 실제 글자 크기에 맞춰 넣는다
+      g.font = "700 64px 'IBM Plex Sans KR', sans-serif";
+      const m = g.measureText(ch), w = m.actualBoundingBoxLeft + m.actualBoundingBoxRight, h = m.actualBoundingBoxAscent + m.actualBoundingBoxDescent;
+      const kx = Math.min(1.7, 56 / Math.max(w, 1)), ky = i === 1 ? 1 : Math.min(1.7, 56 / Math.max(h, 1));
+      g.save(); g.translate(x + 32, 32); g.scale(kx, ky);
+      g.fillText(ch, (m.actualBoundingBoxLeft - m.actualBoundingBoxRight) / 2, (m.actualBoundingBoxAscent - m.actualBoundingBoxDescent) / 2);
+      g.restore();
+    });
+    gl.bindTexture(gl.TEXTURE_2D, this.glyphs);
+    gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, true);
+    gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, c);
+    gl.generateMipmap(gl.TEXTURE_2D);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+  }
+  layout() {
+    const W = this.wc.clientWidth, H = this.wc.clientHeight;
+    if (!W || !H) return;
+    const q = Math.min(2, window.devicePixelRatio || 1, Math.sqrt(2.4e6 / (W * H)));
+    this.W = W; this.H = H;
+    this.wc.width = Math.round(W * q); this.wc.height = Math.round(H * q);
+    this.cell = Math.max(3, Math.round(Math.max(3.2, Math.min(4.6, W / 215)) * q));
+    this.cols = Math.ceil(this.wc.width / this.cell); this.rows = Math.ceil(this.wc.height / this.cell);
+    if (this.gl) { this.small.size(this.cols, this.rows); this.back.size(this.wc.width, this.wc.height); }
+    this.dirty = true;
+  }
+  frame(dt) {
+    if (!this.W || this.state.tab === 'calendar') return;
+    this.time += dt;
+    let changed = (this.props.whale ?? true) && dt > 0;
+    // 물: 차오르며 살짝 출렁이고 곧 잔잔해진다
+    const to = Math.min(1, this.cups() / this.goal());
+    if (this.fill === null) this.fill = to;
+    const gap = to - this.fill;
+    if (Math.abs(gap) > 0.0004) { this.fill += gap * Math.min(1, dt * 2.2); changed = true; }
+    const lean = (this.aim - this.tilt) * Math.min(1, dt * 5);
+    this.tilt += lean;
+    this.sv += (-60 * this.slosh - 3.2 * this.sv) * dt - lean * 2.5;
+    this.slosh += this.sv * dt;
+    if (Math.abs(lean) > 0.00005 || Math.abs(this.slosh) + Math.abs(this.sv) > 0.0008) changed = true;
+    if (changed || this.dirty) this.render();
+    this.dirty = false;
+  }
+  render() {
+    const level = -1.38 + 1.98 * this.fill, gl = this.gl;
+    if (!gl) { this.flat(level); return; }
+    const w = this.wc.width, h = this.wc.height, on = this.props.whale ?? true;
+    const pass = (p, fb, pw, ph) => { gl.useProgram(p.pr); gl.bindFramebuffer(gl.FRAMEBUFFER, fb); gl.viewport(0, 0, pw, ph); };
+    const bind = (n, tex, loc) => { gl.activeTexture(gl.TEXTURE0 + n); gl.bindTexture(gl.TEXTURE_2D, tex); gl.uniform1i(loc, n); };
+    const fill = () => gl.drawArrays(gl.TRIANGLES, 0, 3);
+    gl.disable(gl.BLEND);
+
+    const t = this.time, a = this.pWhale, b = this.pType, c = this.pGlass;
+    pass(a, this.small.fb, this.cols, this.rows);
+    gl.clearColor(0, 0, 0, 0); gl.clear(gl.COLOR_BUFFER_BIT);
+    if (on) {
+      const whale = 2.5 - t * 0.27, d = this.pCritter;
+      // 종류, 크기, 도는 반지름, 높이, 시작 각도, 도는 속도, 지느러미 박자
+      const swim = [
+        [1, 0.40, 1.42, -1.02, 0.75, -0.20, 5.2],
+        [2, 0.38, 1.36, -0.50, 4.3, 0.33, 6.4],
+        [3, 0.47, 1.28, 1.16, 5.75, -0.15, 1.7]
+      ].map(([kind, size, rad, high, from, speed, fin]) => {
+        const q = from + t * speed, m = Math.sign(speed), sway = t * 0.4 + kind * 2;
+        return { kind, size, beat: t * fin, z: rad * Math.sin(q),
+          pos: [rad * Math.cos(q), high + Math.sin(sway) * 0.10, rad * Math.sin(q)],
+          head: [-m * Math.sin(q), Math.cos(sway) * 0.12, m * Math.cos(q)] };
+      });
+      swim.push({ kind: 0, z: 1.27 * Math.sin(whale) });
+      // 먼 것부터 그려서 가까운 것이 위에 오게 한다
+      swim.sort((m, n) => m.z - n.z).forEach((v) => {
+        const p = v.kind ? d : a;
+        gl.useProgram(p.pr);
+        gl.uniform2f(p.u.res, w / this.cell, h / this.cell); gl.uniform1f(p.u.aspect, w / h);
+        if (v.kind) {
+          gl.uniform1f(p.u.beat, v.beat); gl.uniform1f(p.u.kind, v.kind); gl.uniform1f(p.u.size, v.size);
+          gl.uniform3fv(p.u.pos, v.pos); gl.uniform3fv(p.u.head, v.head);
+        } else {
+          gl.uniform1f(p.u.orbit, whale); gl.uniform1f(p.u.beat, t * 2.1);
+          gl.uniform1f(p.u.lift, 0.32 + Math.sin(t * 0.31) * 0.22); gl.uniform1f(p.u.climb, Math.cos(t * 0.31) * 0.18);
+        }
+        fill();
+      });
+    }
+    const type = (front, paper) => {
+      gl.uniform2f(b.u.cells, this.cols, this.rows); gl.uniform1f(b.u.cell, this.cell); gl.uniform1f(b.u.front, front); gl.uniform1f(b.u.paper, paper);
+      bind(0, this.small.tex, b.u.whale); bind(1, this.glyphs, b.u.atlas); fill();
+    };
+    // 물병 뒤쪽 고래 → 화면과 굴절용 그림
+    pass(b, this.back.fb, w, h); type(0, 1);
+    pass(b, null, w, h); type(0, 0);
+    gl.enable(gl.BLEND);
+    pass(c, null, w, h);
+    bind(0, this.back.tex, c.u.grid);
+    gl.uniform2f(c.u.res, w, h);
+    gl.uniform1f(c.u.level, this.fill < 0.004 ? -3 : level);
+    gl.uniform1f(c.u.tilt, this.tilt); gl.uniform1f(c.u.slosh, this.slosh); gl.uniform1f(c.u.goal, this.goal());
+    fill();
+    // 물병 앞쪽을 지나는 고래
+    if (on) { pass(b, null, w, h); type(1, 0); }
+  }
+  // 3D를 쓸 수 없는 기기에서는 평면 물병
+  flat(level) {
+    const g = this.wc.getContext('2d'); if (!g) return;
+    const w = this.wc.width, h = this.wc.height, u = h * 0.25;
+    g.setTransform(1, 0, 0, 1, 0, 0); g.clearRect(0, 0, w, h);
+    g.setTransform(u, 0, 0, -u, w / 2, h / 2);
+    const p = new Path2D('M-.3 1.2V1.03C-.55 .93-.7 .6-.7 .27V-1.37Q-.7-1.54-.53-1.54H.53Q.7-1.54.7-1.37V.27C.7 .6 .55 .93 .3 1.03V1.2Z');
+    g.save(); g.clip(p); g.fillStyle = 'rgba(18,86,214,.6)'; g.fillRect(-1, -1.6, 2, level + 1.6); g.restore();
+    g.lineWidth = 0.05; g.strokeStyle = '#6f8fe0'; g.stroke(p);
+    g.fillStyle = '#1238d6'; g.fillRect(-0.37, 1.16, 0.74, 0.44);
+  }
+  renderVals() {
+    const st = this.state, today = this.key(this.now), goal = this.goal(), cups = this.cups(), full = cups >= goal;
+    const names = ['일', '월', '화', '수', '목', '금', '토'];
+    const lead = new Date(st.y, st.m, 1).getDay(), count = new Date(st.y, st.m + 1, 0).getDate();
+    const days = [];
+    let stamps = 0;
+    for (let n = 1; n <= count; n++) {
+      const date = new Date(st.y, st.m, n), k = this.key(date), e = this.day(k), later = date > this.now;
+      const done = !later && e.c >= e.g, isToday = k === today, picked = k === st.sel;
+      if (done) stamps++;
+      days.push({
+        n, later, done, picked, col: n === 1 ? String(lead + 1) : 'auto',
+        water: later || done ? '0%' : Math.round(e.c / e.g * 62) + '%',
+        line: !later && !done && e.c ? '2px solid #1238d6' : '0 solid transparent',
+        ground: later ? '#ffffff' : '#f1f5ff',
+        ring: picked ? '2px #071b6b' : later ? '1px #e3e9fb' : '0 transparent',
+        badge: isToday ? '#071b6b' : 'transparent', ink: isToday ? '#ffffff' : later ? '#6b76a3' : '#071b6b',
+        turn: ((n * 37) % 17 - 8) + 'deg',
+        anim: st.fresh === k ? 'stamp .45s cubic-bezier(.2,.8,.3,1)' : 'none',
+        say: (st.m + 1) + '월 ' + n + '일' + (isToday ? ', 오늘' : '') + (later ? '' : ', ' + e.g + '잔 중 ' + e.c + '잔' + (done ? ', 고래 도장' : '')),
+        pick: () => this.setState({ sel: k, fresh: '' })
+      });
+    }
+    let streak = 0;
+    for (const d = new Date(this.now); ; d.setDate(d.getDate() - 1)) {
+      const e = st.log[this.key(d)], ok = e && e.c >= e.g;
+      if (ok) streak++; else if (this.key(d) !== today) break;
+    }
+    const [sy, sm, sd] = st.sel.split('-').map(Number), pick = this.day(st.sel), selFull = pick.c >= pick.g;
+    const atNow = st.y === this.now.getFullYear() && st.m === this.now.getMonth();
+    return {
+      setStage: this.setStage, setGlass: this.setGlass, full, days, streak, stamps, atNow,
+      year: st.y, month: (st.m + 1) + '월', nextInk: atNow ? '#b9c7f2' : '#071b6b',
+      prev: () => this.turnMonth(-1), next: () => this.turnMonth(1),
+      selName: sm + '월 ' + sd + '일 ' + names[new Date(sy, sm - 1, sd).getDay()] + '요일' + (st.sel === today ? ', 오늘' : ''),
+      selNote: selFull ? pick.g + '잔을 다 마셨어요' : pick.g + '잔 중 ' + pick.c + '잔 마셨어요',
+      cupsRow: Array.from({ length: pick.g }, (_, i) => ({ fill: i < pick.c ? '#1238d6' : 'none', edge: i < pick.c ? '#1238d6' : '#a9b9ea' })),
+      goalText: st.goal + '잔 (' + (st.goal * 0.2).toFixed(1) + 'L)', less: () => this.aimFor(-1), more: () => this.aimFor(1),
+      onStart: st.tab === 'start', onDrink: st.tab === 'drink', onCal: st.tab === 'calendar', member: st.tab !== 'start', sample: st.sample,
+      stageShow: st.tab === 'calendar' ? 'none' : 'flex',
+      drinkBg: st.tab === 'drink' ? '#1238d6' : 'transparent', drinkInk: st.tab === 'drink' ? '#ffffff' : '#071b6b',
+      calBg: st.tab === 'calendar' ? '#1238d6' : 'transparent', calInk: st.tab === 'calendar' ? '#ffffff' : '#071b6b',
+      toDrink: () => this.setState({ tab: 'drink', fresh: '' }),
+      toCal: () => this.setState({ tab: 'calendar', sel: today, y: this.now.getFullYear(), m: this.now.getMonth() }),
+      picks: [['f', '여자', 8, '1.6L'], ['m', '남자', 10, '2.0L']].map(([id, name, n, liter]) => ({
+        name, liter, cups: n, on: st.sex === id, bg: st.sex === id ? '#1238d6' : '#eaf0ff', ink: st.sex === id ? '#ffffff' : '#071b6b', pick: () => this.choose(id)
+      })),
+      begin: () => this.setState({ tab: 'drink' }),
+      heroAnim: st.fresh === today ? 'stamp .45s cubic-bezier(.2,.8,.3,1)' : 'none',
+      empty: cups === 0, undoInk: cups ? '#071b6b' : '#8b97c4', undo: () => this.sip(today, -1),
+      label: full ? '달력 보기' : '물 한 잔 마시기',
+      status: full ? '오늘 목표를 다 채워서 도장이 찍혔어요' : '오늘 ' + cups + '잔, 목표까지 ' + (goal - cups) + '잔',
+      lean: (e) => {
+        if (this.still() || !this.stage) return;
+        const b = this.stage.getBoundingClientRect();
+        this.aim = -((e.clientX - b.left) / b.width - 0.5) * 0.16;
+      },
+      rest: () => { this.aim = 0; },
+      drink: () => {
+        if (!full) { this.sip(today, 1); return; }
+        this.setState({ tab: 'calendar', sel: today, y: this.now.getFullYear(), m: this.now.getMonth() });
+      }
+    };
+  }
+}
+</script>
+</body>
+</html>

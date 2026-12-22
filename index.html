@@ -1,0 +1,174 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<title>물오름</title>
+<meta name="claude:search" content="물오름은 물 마시는 습관을 기르는 웹사이트입니다. 성별로 하루 목표를 정하고, 한 잔 마실 때마다 버튼을 누르면 3D 물병에 물이 차오릅니다. 다 채운 날에는 달력에 도장이 찍히고, 모은 개수에 따라 열대어, 거북, 고래 도장이 도장함에 열립니다. 흰 바탕에 파란 물병, 글자로 그려진 고래와 열대어와 거북이 헤엄칩니다. 물 마시기 기록, 수분 섭취 트래커, water tracker.">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect x='8' y='8' width='48' height='48' rx='9' fill='%23fff' stroke='%231238d6' stroke-width='8'/%3E%3Cpath d='M8 32C18 26 24 26 32 32S48 38 56 32V56H8Z' fill='%231238d6'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Gasoek+One&family=IBM+Plex+Sans+KR:wght@400;600;700&display=swap">
+<style>
+:root{color-scheme:light;--blue:#1238d6;--ink:#071b6b;--soft:#45538c;--pale:#eaf0ff;--line:#b9c7f2}
+*{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
+body{margin:0;min-height:100vh;display:flex;flex-direction:column;background:#fff;color:var(--ink);font:16px/1.5 'IBM Plex Sans KR',sans-serif;overflow-x:clip;word-break:keep-all}
+h1,h2,p{margin:0}
+h1{font-family:'Gasoek One','IBM Plex Sans KR',sans-serif;font-weight:400;color:var(--blue);line-height:1.12}
+button{font:inherit;color:inherit;border:0;background:none;padding:0;cursor:pointer;-webkit-tap-highlight-color:transparent}
+button:disabled{cursor:default}
+:focus-visible{outline:3px solid #ff7a59;outline-offset:2px}
+.main{min-height:56px;padding:0 28px;border-radius:14px;background:var(--blue);color:#fff;font-size:18px;font-weight:700}
+.main:hover{background:#0d2cae}
+.sq{width:44px;height:44px;border:1px solid var(--line);border-radius:12px;background:#fff;font-size:20px;display:grid;place-items:center}
+.sq:hover:enabled{background:var(--pale)}
+.sq:disabled{color:var(--line)}
+@keyframes stamp{from{transform:scale(1.9);opacity:0}60%{transform:scale(.93);opacity:1}to{transform:none}}
+.fresh{animation:stamp .45s cubic-bezier(.2,.8,.3,1)}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<svg width="0" height="0" aria-hidden="true" style="position:absolute">
+<defs><clipPath id="round"><circle cx="50" cy="50" r="48"/></clipPath></defs>
+<symbol id="stamp-black" viewBox="0 0 100 100"><circle cx="50" cy="50" r="48" fill="#1c1e2a"/><g clip-path="url(#round)"><path d="M15 41C28 34 42 27 65 11C58 22 57 30 61 37L82 27C76 37 76 45 82 55L61 45C57 52 58 59 65 69C42 55 28 48 15 41Z" fill="#fff"/><path d="M33 28C37 37 37 45 33 54M48 18C52 33 52 49 48 64" fill="none" stroke="#1c1e2a" stroke-width="5"/><circle cx="26" cy="39" r="2.4" fill="#1c1e2a"/><path d="M-4 76C8 68 20 68 32 75S56 82 68 75S92 68 104 76V104H-4Z" fill="#1c1e2a"/><path d="M-4 76C8 68 20 68 32 75S56 82 68 75S92 68 104 76" fill="none" stroke="#fff" stroke-width="5"/></g></symbol>
+<symbol id="stamp-orange" viewBox="0 0 100 100"><circle cx="50" cy="50" r="48" fill="#e8620a"/><g clip-path="url(#round)"><path d="M36 26C44 14 58 15 64 29ZM40 56C46 66 56 65 60 54Z" fill="#fff"/><ellipse cx="45" cy="41" rx="29" ry="18" fill="#fff"/><path d="M68 41C76 36 82 30 87 24C82 36 82 46 87 58C82 52 76 46 68 41Z" fill="#fff"/><path d="M35 23C40 35 40 47 35 59M56 23C61 35 61 47 56 59" fill="none" stroke="#e8620a" stroke-width="6"/><circle cx="25" cy="38" r="2.8" fill="#e8620a"/><path d="M-4 76C8 68 20 68 32 75S56 82 68 75S92 68 104 76V104H-4Z" fill="#e8620a"/><path d="M-4 76C8 68 20 68 32 75S56 82 68 75S92 68 104 76" fill="none" stroke="#fff" stroke-width="5"/></g></symbol>
+<symbol id="stamp-turtle" viewBox="0 0 100 100"><circle cx="50" cy="50" r="48" fill="#74733a"/><g clip-path="url(#round)"><path d="M44 31C36 24 36 14 46 8C54 14 56 22 55 31ZM44 53C36 60 36 68 46 74C54 68 56 62 55 53ZM69 33C74 26 80 24 86 25C84 32 80 37 74 40ZM69 51C74 58 80 60 86 59C84 52 80 47 74 44Z" fill="#fff"/><ellipse cx="21" cy="42" rx="9" ry="7" fill="#fff"/><ellipse cx="53" cy="42" rx="25" ry="18" fill="#fff"/><path d="M44 35L53 30L62 35V49L53 54L44 49ZM44 35L34 31M44 49L34 53M62 35L71 31M62 49L71 53M53 30V24M53 54V60" fill="none" stroke="#74733a" stroke-width="3" stroke-linejoin="round"/><path d="M-4 76C8 68 20 68 32 75S56 82 68 75S92 68 104 76V104H-4Z" fill="#74733a"/><path d="M-4 76C8 68 20 68 32 75S56 82 68 75S92 68 104 76" fill="none" stroke="#fff" stroke-width="5"/></g></symbol>
+<symbol id="stamp-whale" viewBox="0 0 100 100"><circle cx="50" cy="50" r="48" fill="#1238d6"/><g clip-path="url(#round)"><path d="M50 34C43 24 31 20 16 22C18 34 27 39 35 43C43 47 45 55 43 64C41 71 36 75 30 79H70C64 75 59 71 57 64C55 55 57 47 65 43C73 39 82 34 84 22C69 20 57 24 50 34Z" fill="#fff"/><path d="M-4 76C8 68 20 68 32 75S56 82 68 75S92 68 104 76V104H-4Z" fill="#1238d6"/><path d="M-4 76C8 68 20 68 32 75S56 82 68 75S92 68 104 76" fill="none" stroke="#fff" stroke-width="5"/></g></symbol>
+<symbol id="cup-on" viewBox="0 0 64 64"><rect x="8" y="8" width="48" height="48" rx="9" fill="#fff"/><path d="M8 24C18 18 24 18 32 24S48 30 56 24V56H8Z" fill="#1238d6"/><rect x="8" y="8" width="48" height="48" rx="9" fill="none" stroke="#1238d6" stroke-width="7"/></symbol>
+<symbol id="cup-off" viewBox="0 0 64 64"><rect x="8" y="8" width="48" height="48" rx="9" fill="#fff" stroke="#a9b9ea" stroke-width="7"/></symbol>
+</svg>
+
+<style>
+header{display:flex;align-items:center;justify-content:space-between;gap:16px;padding:20px max(5vw,20px) 0;min-height:72px}
+nav{display:flex;gap:4px;padding:4px;border-radius:16px;background:var(--pale)}
+nav a{display:flex;align-items:center;min-height:44px;padding:0 20px;border-radius:12px;font-weight:600;color:var(--ink);text-decoration:none}
+@media(max-width:480px){nav a{padding:0 13px}}
+nav a[aria-current=page]{background:var(--blue);color:#fff}
+</style>
+<header>
+<svg width="36" height="36" viewBox="0 0 64 64" role="img" aria-label="물오름"><rect x="8" y="8" width="48" height="48" rx="9" fill="#fff"/><path d="M8 32C18 26 24 26 32 32S48 38 56 32V56H8Z" fill="#1238d6"/><rect x="8" y="8" width="48" height="48" rx="9" fill="none" stroke="#1238d6" stroke-width="8"/></svg>
+<nav id="tabs" aria-label="메뉴" hidden><a href="#drink">물 마시기</a><a href="#calendar">달력</a><a href="#stamps">도장함</a></nav>
+</header>
+
+<style>
+#tank{flex:1 1 auto;display:flex;flex-wrap:wrap;align-items:stretch}
+.col{flex:1 1 360px;padding:32px 20px 32px max(5vw,20px);display:flex;flex-direction:column;justify-content:center;align-items:flex-start;gap:24px;position:relative;z-index:1}
+#stage{position:relative;flex:2 1 480px;min-height:min(560px,120vw)}
+#stage canvas{position:absolute;left:-12%;top:0;width:124%;height:100%;pointer-events:none}
+.row{display:flex;flex-wrap:wrap;align-items:center;gap:12px}
+#drink h1{font-size:clamp(76px,10.5vw,148px);line-height:1;white-space:nowrap}
+#drink p{font-size:21px;font-weight:600;max-width:340px}
+#undo{min-height:56px;padding:0 16px;font-weight:600;border-radius:14px}
+#undo:hover:enabled{background:var(--pale)}
+#undo:disabled{color:#8b97c4}
+#today{display:flex;align-items:center;gap:16px;min-height:84px;font-size:17px;font-weight:600}
+#today svg{flex:none;rotate:-8deg}
+#today span{display:block}#won{color:var(--blue)}#won:empty{display:none}
+#choose{display:grid;gap:10px}#choose .row{gap:8px}
+#choose button{width:60px;height:60px;border-radius:16px;display:grid;place-items:center}
+#choose button:hover{background:var(--pale)}#choose button[aria-pressed=true]{background:var(--pale);box-shadow:inset 0 0 0 2px var(--blue)}
+#nextup{width:100%;max-width:340px;display:grid;gap:8px;font-size:15px;color:var(--soft)}
+#nextup i,.card i{display:block;height:8px;border-radius:4px;background:#dbe4fd;overflow:hidden}#nextup i b,.card i b{display:block;height:100%;border-radius:4px;background:var(--blue)}
+#start{gap:22px}
+#start>*{width:100%;max-width:420px}
+#start h1{font-size:clamp(38px,4.2vw,54px)}
+.sexes{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.sexes button{min-height:116px;padding:16px 18px;border-radius:16px;background:var(--pale);text-align:left;display:flex;flex-direction:column;justify-content:space-between}
+.sexes b{font-size:18px}.sexes strong{font-size:28px;margin-right:4px}
+.sexes button[aria-pressed=true]{background:var(--blue);color:#fff}
+.goal{display:flex;align-items:center;justify-content:space-between;gap:8px;font-weight:600;white-space:nowrap}
+.goal div{display:flex;align-items:center;gap:4px}
+.goal output{font-size:18px;font-weight:700;min-width:5.4em;text-align:center}
+.fine{font-size:14px;line-height:1.6;color:var(--soft)}
+</style>
+<main id="tank">
+<section class="col" id="wait" aria-live="polite"><p style="font-size:18px">기록을 불러오고 있어요</p></section>
+
+<section class="col" id="start" hidden>
+<div style="display:grid;gap:10px"><h1>하루에 얼마나 마실까요?</h1><p style="font-size:18px">성별에 맞춰 하루 목표를 정해드려요.</p></div>
+<div class="sexes">
+<button type="button" data-sex="f"><b>여자</b><span><strong>8잔</strong>1.6L</span></button>
+<button type="button" data-sex="m"><b>남자</b><span><strong>10잔</strong>2.0L</span></button>
+</div>
+<div class="goal"><span>하루 목표</span><div><button type="button" class="sq less" aria-label="목표 한 잔 줄이기">−</button><output></output><button type="button" class="sq more" aria-label="목표 한 잔 늘리기">+</button></div></div>
+<button type="button" class="main" id="begin">이 목표로 시작하기</button>
+<p class="fine">한 잔은 200ml예요. 유럽식품안전청(EFSA)의 하루 수분 충분섭취량(여성 2.0L, 남성 2.5L)에서 음식으로 먹는 약 20%를 뺀 양입니다. 임신 중이거나 신장·심장 질환이 있다면 의사와 목표를 정하세요.</p>
+</section>
+
+<section class="col" id="drink" hidden>
+<h1>물오름</h1>
+<p>물병을 다 채우면 오늘 달력에 도장이 찍혀요.</p>
+<div class="row"><button type="button" class="main" id="sip">물 한 잔 마시기</button><button type="button" id="undo">한 잔 빼기</button></div>
+<div id="today"><svg id="seal" width="84" height="84" role="img" hidden><use/></svg><div aria-live="polite"><span id="status"></span><span id="won"></span></div></div>
+<div id="choose" hidden><b>오늘은 어떤 도장을 찍을까요?</b><div class="row"></div></div>
+<div id="nextup"><span></span><i><b></b></i></div>
+</section>
+
+<div id="stage"><canvas id="sea" role="img" aria-label="마신 만큼 물이 차오르는 투명한 물병과 그 둘레를 헤엄치는 고래, 열대어, 거북"></canvas></div>
+</main>
+
+<style>
+#calendar{width:100%;max-width:1288px;margin:0 auto;padding:40px max(5vw,20px) 64px;display:flex;flex-wrap:wrap;gap:48px;align-items:flex-start}
+.month{flex:999 1 520px;display:grid;gap:20px}
+.bar{display:flex;align-items:center;justify-content:space-between;gap:12px}
+.bar h1{font-size:48px}.bar small{font:600 18px 'IBM Plex Sans KR',sans-serif;color:var(--soft);margin-right:10px}
+.week,#days{display:grid;grid-template-columns:repeat(7,minmax(0,1fr))}
+.week{font-size:14px;font-weight:600;color:var(--soft);text-align:center;margin-bottom:-10px}
+#days{gap:clamp(3px,.6vw,8px)}
+#days button{position:relative;aspect-ratio:5/6;border-radius:clamp(8px,1.1vw,14px);overflow:hidden;background:#f1f5ff}
+#days button:disabled{background:#fff;box-shadow:inset 0 0 0 1px #e3e9fb;color:#6b76a3}
+#days button[aria-pressed=true]{box-shadow:inset 0 0 0 2px var(--ink)}
+#days i{position:absolute;inset:auto 0 0;background:#a9c8ff;border-top:2px solid var(--blue)}
+#days svg{position:absolute;left:0;top:35%;width:100%;height:58%}
+#days span{position:absolute;left:5%;top:5%;min-width:1.75em;height:1.75em;border-radius:1em;display:grid;place-items:center;font-size:clamp(12px,1.2vw,15px);font-weight:600}
+#days .now span{background:var(--ink);color:#fff}
+.side{flex:1 1 280px;display:grid;gap:32px}
+.sum{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px;font-size:15px;color:var(--soft)}
+.sum strong{display:block;font-size:36px;line-height:1.2;color:var(--blue)}
+#one{background:var(--pale);border-radius:18px;padding:24px;display:grid;gap:18px}
+#one h2{font-size:20px;line-height:1.4}#one p{color:#33427f}
+#cups{display:flex;flex-wrap:wrap;gap:6px}
+#again{justify-self:start;min-height:44px;font-weight:600;text-decoration:underline;text-underline-offset:4px}
+</style>
+<main id="calendar" hidden>
+<section class="month" aria-label="월별 기록">
+<div class="bar"><h1><small id="year"></small><span id="month"></span></h1><div style="display:flex;gap:8px">
+<button type="button" class="sq" id="prev" aria-label="이전 달"><svg width="18" height="18" aria-hidden="true"><path d="M11 3L5 9L11 15" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+<button type="button" class="sq" id="next" aria-label="다음 달"><svg width="18" height="18" aria-hidden="true"><path d="M7 3L13 9L7 15" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg></button></div></div>
+<div class="week" aria-hidden="true"><span>일</span><span>월</span><span>화</span><span>수</span><span>목</span><span>금</span><span>토</span></div>
+<div id="days"></div>
+</section>
+<aside class="side" aria-label="요약">
+<div class="sum"><div>이달의 도장<strong id="count"></strong></div><div>이어 온 날<strong id="streak"></strong></div></div>
+<div id="one" aria-live="polite"><div><h2></h2><p></p></div><div id="cups" aria-hidden="true"></div></div>
+<div class="goal"><span>하루 목표</span><div><button type="button" class="sq less" aria-label="목표 한 잔 줄이기">−</button><output></output><button type="button" class="sq more" aria-label="목표 한 잔 늘리기">+</button></div></div>
+<div style="display:grid;gap:6px"><button type="button" id="again">성별로 목표 다시 정하기</button><p class="fine" id="where"></p></div>
+</aside>
+</main>
+
+<style>
+#stamps{width:100%;max-width:1288px;margin:0 auto;padding:40px max(5vw,20px) 64px;display:grid;gap:32px}
+#stamps h1{font-size:48px;margin-bottom:8px}#stamps h1+p{font-size:18px;max-width:560px}
+#shelf{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(230px,100%),1fr));gap:16px}
+.card{background:#f1f5ff;border-radius:20px;padding:28px 22px 22px;display:grid;gap:16px;justify-items:center;align-content:space-between;text-align:center}
+.card.on{box-shadow:inset 0 0 0 2px var(--blue)}
+.card.off{background:#fff;box-shadow:inset 0 0 0 1px #dbe4fd}.card.off .show{filter:grayscale(1);opacity:.38}
+.show{position:relative;width:100%;height:270px;display:grid;place-items:center}
+.show::before{content:'';position:absolute;left:50%;bottom:4px;width:120px;height:16px;margin-left:-60px;border-radius:50%;background:radial-gradient(closest-side,rgba(7,27,107,.2),transparent)}
+.spin{position:relative;width:240px;max-width:100%;height:260px;cursor:grab;touch-action:pan-y;border-radius:16px;user-select:none;-webkit-user-select:none}.spin:active{cursor:grabbing}
+.spin canvas{display:block;width:240px;height:260px;margin-left:50%;translate:-50%;pointer-events:none}
+.print{position:absolute;right:0;bottom:0;width:72px;height:72px;rotate:-8deg;pointer-events:none;filter:drop-shadow(0 0 0 #fff)}
+.card h2{font-size:20px;line-height:1.4}.card p{font-size:15px;color:var(--soft)}
+.card .foot{width:100%;min-height:48px;display:grid;align-content:center;gap:8px}
+.card .foot button{min-height:48px;border-radius:12px;background:var(--blue);color:#fff;font-weight:700}
+.card .foot button:hover:enabled{background:#0d2cae}.card .foot button:disabled{background:none;color:var(--blue)}
+</style>
+<main id="stamps" hidden>
+<div><h1>도장함</h1><p id="tally"></p><p class="fine" id="hint" style="margin-top:6px">도장을 끌면 돌아가고, 누르면 바닥에 새긴 그림이 보여요.</p></div>
+<div id="shelf"></div>
+</main>
+<script src="sea.js"></script>
+<script src="handles.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
