@@ -95,14 +95,29 @@
     days[today] = entry(c, d.g, inUse());
     fresh = c >= d.g ? today : '';
     won = owned().length > had ? owned().pop().name : '';
+    ready();
     put(today); draw();
+    if (fresh) scene();
+  }
+  let handles = null;
+  const ready = () => handles || (handles = new Handles());
+  // 오늘 칸에 도장을 쾅 찍는 장면
+  function scene() {
+    const box = $('press');
+    text(box.querySelector('b'), String(now.getDate()));
+    box.querySelector('use').setAttribute('href', '#stamp-' + day(today).s);
+    ready().press(box, day(today).s, () => {
+      const seal = $('seal'); seal.classList.remove('fresh'); void seal.getBoundingClientRect(); seal.classList.add('fresh');
+    });
   }
   // 쓸 도장 고르기. 오늘 도장이 이미 찍혔으면 그것도 바꿔 찍는다
   function use(id, today_too) {
     if (!owned().some((s) => s.id === id)) return;
     me = { ...me, stamp: id }; put('me');
-    if (today_too && day(today).c >= day(today).g) { days[today] = { ...days[today], s: id }; fresh = today; put(today); }
+    const again = today_too && day(today).c >= day(today).g && day(today).s !== id;
+    if (again) { days[today] = { ...days[today], s: id }; fresh = today; put(today); }
     draw();
+    if (again) scene();
   }
   function aimFor(n) {
     if (view === 'start') { choosing = true; draft.goal = clamp(draft.goal + n, MIN, MAX); draw(); return; }
@@ -123,6 +138,7 @@
     now = n; today = k; fresh = ''; won = '';
   }
   function route() {
+    if (handles && handles.stop) handles.stop();
     const want = me ? ({ '#calendar': 'calendar', '#stamps': 'stamps' }[location.hash] || 'drink') : 'start';
     if (want === 'calendar' && view !== 'calendar') { picked = today; shown = { y: now.getFullYear(), m: now.getMonth() }; }
     if (want !== view) { if (view === 'drink') won = ''; view = want; scrollTo(0, 0); }
@@ -172,7 +188,6 @@
     if (id) { const b = el.querySelector('[data-use="' + id + '"]'); if (b) b.focus(); }
     return true;
   }
-  let handles = null;
   function shelf(mine, n, next) {
     text($('tally'), '지금까지 도장을 ' + n + '개 모았어요. ' + (next ? next.name + ' 도장까지 ' + (next.need - n) + '개 남았어요.' : '모든 도장을 다 얻었어요.'));
     const using = inUse();
@@ -184,7 +199,7 @@
         + (has ? '<button type="button" data-use="' + s.id + '"' + (on ? ' disabled' : '') + '>' + (on ? '쓰고 있어요' : '이 도장 쓰기') + '</button>'
           : '<i><b style="width:' + n / s.need * 100 + '%"></b></i><p>' + n + ' / ' + s.need + '</p>') + '</div></section>';
     }).join(''));
-    if (changed) { handles = handles || new Handles(); handles.attach($('shelf')); $('hint').hidden = !handles.gl; }
+    if (changed) { ready().attach($('shelf')); $('hint').hidden = !handles.gl; }
   }
   function month() {
     const { y, m } = shown, lead = new Date(y, m, 1).getDay(), count = new Date(y, m + 1, 0).getDate();

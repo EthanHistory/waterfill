@@ -129,10 +129,11 @@ class Handles {
     img.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" width="512" height="512" viewBox="0 0 100 100"><defs><clipPath id="round"><circle cx="50" cy="50" r="48"/></clipPath></defs>' + body + '</svg>');
     return tex;
   }
-  draw(id) {
-    const cv = this.live[id], gl = this.gl;
-    if (!cv || !gl) return;
-    const tex = this.art(id), p = this.pose[id], [dark, light] = this.tones[id];
+  draw(id) { if (this.live[id]) this.paint(this.live[id], id, this.pose[id]); }
+  paint(cv, id, p) {
+    const gl = this.gl;
+    if (!gl) return;
+    const tex = this.art(id), [dark, light] = this.tones[id];
     gl.bindTexture(gl.TEXTURE_2D, tex);
     gl.uniform3f(this.u.turn, p.yaw, p.pitch, p.roll); gl.uniform3fv(this.u.dark, dark); gl.uniform3fv(this.u.light, light);
     gl.drawArrays(gl.TRIANGLES, 0, 3);
@@ -151,6 +152,42 @@ class Handles {
       if (t < 1) p.raf = requestAnimationFrame(step);
     };
     p.raf = requestAnimationFrame(step);
+  }
+  // 도장이 내려와 찍고 올라가는 장면. box는 #press이고, 끝나면 done을 부른다
+  press(box, id, done) {
+    if (this.stop) this.stop();
+    if (!this.gl || this.calm.matches) { done(); return; }
+    const cv = box.querySelector('canvas'), shade = box.querySelector('.shade');
+    cv.width = 480; cv.height = 520;
+    box.className = ''; box.hidden = false;
+    // 시각(ms), 가로, 세로, 크기, 앞으로 기운 정도, 옆으로 기운 정도, 진하기
+    const keys = [
+      [0, 90, -300, 1.32, 0.25, -0.40, 0], [420, 14, -96, 1.20, 0.95, -0.12, 1], [520, 12, -104, 1.22, 0.92, -0.14, 1],
+      [660, 0, 0, 1, 1.25, 0, 1], [860, 0, 0, 1, 1.25, 0, 1], [1320, 110, -320, 1.32, 0.35, -0.45, 0]
+    ];
+    const ease = [(t) => 1 - (1 - t) ** 3, (t) => t, (t) => t * t * t, (t) => t, (t) => t * t];
+    const start = performance.now();
+    let raf = 0, hit = false;
+    const end = this.stop = () => {
+      cancelAnimationFrame(raf); box.onclick = null; this.stop = null;
+      box.hidden = true; box.className = ''; done();
+    };
+    const step = (now) => {
+      const t = Math.max(0, now - start);
+      if (t >= 660 && !hit) { hit = true; box.classList.add('hit'); }
+      if (t >= 2000) box.classList.add('bye');
+      if (t >= 2220) { end(); return; }
+      if (t < 1320) {
+        const i = keys.findIndex((k) => k[0] > t) - 1, a = keys[i], b = keys[i + 1], e = ease[i]((t - a[0]) / (b[0] - a[0]));
+        const [x, y, size, pitch, roll, show] = a.slice(1).map((v, n) => v + (b[n + 1] - v) * e);
+        cv.style.transform = 'translate(' + x + 'px,' + y + 'px) scale(' + size + ')'; cv.style.opacity = show;
+        shade.style.opacity = show * Math.max(0, 1 + y / 220); shade.style.scale = 1 - y / 260;
+        this.paint(cv, id, { yaw: 0.4, pitch, roll });
+      } else { cv.style.opacity = 0; shade.style.opacity = 0; }
+      raf = requestAnimationFrame(step);
+    };
+    box.onclick = end;
+    raf = requestAnimationFrame(step);
   }
   // 카드 안의 [data-spin] 버튼마다 도장을 그리고 돌릴 수 있게 한다
   attach(root) {
