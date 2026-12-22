@@ -1,13 +1,3 @@
-<!DOCTYPE html>
-<html lang="ko">
-<head>
-<meta charset="utf-8">
-<title>물오름</title>
-<meta name="claude:search" content="물오름은 물 마시는 습관을 기르는 웹사이트입니다. 성별로 하루 목표를 정하고, 한 잔 마실 때마다 버튼을 누르면 3D 물병에 물이 차오릅니다. 다 채운 날에는 달력에 도장이 찍히고, 모은 개수에 따라 열대어, 거북, 고래 도장이 도장함에 열립니다. 흰 바탕에 파란 물병, 글자로 그려진 고래와 열대어와 거북이 헤엄칩니다. 물 마시기 기록, 수분 섭취 트래커, water tracker.">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect x='8' y='8' width='48' height='48' rx='9' fill='%23fff' stroke='%231238d6' stroke-width='8'/%3E%3Cpath d='M8 32C18 26 24 26 32 32S48 38 56 32V56H8Z' fill='%231238d6'/%3E%3C/svg%3E">
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Gaegu:wght@700&family=Jua&family=IBM+Plex+Sans+KR:wght@400;600;700&display=swap">
-<style>
 :root{color-scheme:light;--blue:#1238d6;--ink:#071b6b;--soft:#45538c;--pale:#eaf0ff;--line:#b9c7f2;--pop:cubic-bezier(.2,1.5,.4,1);--snap:cubic-bezier(.15,.9,.25,1);--title:'Jua','IBM Plex Sans KR',sans-serif;--hand:'Gaegu','IBM Plex Sans KR',cursive;--bottom:0px}
 *{box-sizing:border-box;min-width:0}
 [hidden]{display:none!important}
@@ -45,22 +35,12 @@ button:disabled{cursor:default}
 @keyframes grow{from{transform:scaleX(0)}}
 .fresh{animation:stamp .42s var(--pop) backwards}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
-</style>
-</head>
-<body>
-<svg width="0" height="0" aria-hidden="true" style="position:absolute">
-<defs><clipPath id="round"><circle cx="50" cy="50" r="48"/></clipPath></defs>
-<symbol id="stamp-black" viewBox="0 0 100 100"><circle cx="50" cy="50" r="48" fill="#1c1e2a"/><g clip-path="url(#round)"><path d="M15 41C28 34 42 27 65 11C58 22 57 30 61 37L82 27C76 37 76 45 82 55L61 45C57 52 58 59 65 69C42 55 28 48 15 41Z" fill="#fff"/><path d="M33 28C37 37 37 45 33 54M48 18C52 33 52 49 48 64" fill="none" stroke="#1c1e2a" stroke-width="5"/><circle cx="26" cy="39" r="2.4" fill="#1c1e2a"/><path d="M-4 76C8 68 20 68 32 75S56 82 68 75S92 68 104 76V104H-4Z" fill="#1c1e2a"/><path d="M-4 76C8 68 20 68 32 75S56 82 68 75S92 68 104 76" fill="none" stroke="#fff" stroke-width="5"/></g></symbol>
-<symbol id="stamp-orange" viewBox="0 0 100 100"><circle cx="50" cy="50" r="48" fill="#e8620a"/><g clip-path="url(#round)"><path d="M36 26C44 14 58 15 64 29ZM40 56C46 66 56 65 60 54Z" fill="#fff"/><ellipse cx="45" cy="41" rx="29" ry="18" fill="#fff"/><path d="M68 41C76 36 82 30 87 24C82 36 82 46 87 58C82 52 76 46 68 41Z" fill="#fff"/><path d="M35 23C40 35 40 47 35 59M56 23C61 35 61 47 56 59" fill="none" stroke="#e8620a" stroke-width="6"/><circle cx="25" cy="38" r="2.8" fill="#e8620a"/><path d="M-4 76C8 68 20 68 32 75S56 82 68 75S92 68 104 76V104H-4Z" fill="#e8620a"/><path d="M-4 76C8 68 20 68 32 75S56 82 68 75S92 68 104 76" fill="none" stroke="#fff" stroke-width="5"/></g></symbol>
-<symbol id="stamp-turtle" viewBox="0 0 100 100"><circle cx="50" cy="50" r="48" fill="#74733a"/><g clip-path="url(#round)"><path d="M44 31C36 24 36 14 46 8C54 14 56 22 55 31ZM44 53C36 60 36 68 46 74C54 68 56 62 55 53ZM69 33C74 26 80 24 86 25C84 32 80 37 74 40ZM69 51C74 58 80 60 86 59C84 52 80 47 74 44Z" fill="#fff"/><ellipse cx="21" cy="42" rx="9" ry="7" fill="#fff"/><ellipse cx="53" cy="42" rx="25" ry="18" fill="#fff"/><path d="M44 35L53 30L62 35V49L53 54L44 49ZM44 35L34 31M44 49L34 53M62 35L71 31M62 49L71 53M53 30V24M53 54V60" fill="none" stroke="#74733a" stroke-width="3" stroke-linejoin="round"/><path d="M-4 76C8 68 20 68 32 75S56 82 68 75S92 68 104 76V104H-4Z" fill="#74733a"/><path d="M-4 76C8 68 20 68 32 75S56 82 68 75S92 68 104 76" fill="none" stroke="#fff" stroke-width="5"/></g></symbol>
-<symbol id="stamp-whale" viewBox="0 0 100 100"><circle cx="50" cy="50" r="48" fill="#1238d6"/><g clip-path="url(#round)"><path d="M50 34C43 24 31 20 16 22C18 34 27 39 35 43C43 47 45 55 43 64C41 71 36 75 30 79H70C64 75 59 71 57 64C55 55 57 47 65 43C73 39 82 34 84 22C69 20 57 24 50 34Z" fill="#fff"/><path d="M-4 76C8 68 20 68 32 75S56 82 68 75S92 68 104 76V104H-4Z" fill="#1238d6"/><path d="M-4 76C8 68 20 68 32 75S56 82 68 75S92 68 104 76" fill="none" stroke="#fff" stroke-width="5"/></g></symbol>
-<symbol id="cup-on" viewBox="0 0 64 64"><rect x="8" y="8" width="48" height="48" rx="9" fill="#fff"/><path d="M8 24C18 18 24 18 32 24S48 30 56 24V56H8Z" fill="#1238d6"/><rect x="8" y="8" width="48" height="48" rx="9" fill="none" stroke="#1238d6" stroke-width="7"/></symbol>
-<symbol id="cup-off" viewBox="0 0 64 64"><rect x="8" y="8" width="48" height="48" rx="9" fill="#fff" stroke="#a9b9ea" stroke-width="7"/></symbol>
-</svg>
 
-<style>
 header{display:flex;align-items:center;justify-content:space-between;gap:16px;padding:20px max(5vw,20px) 0;min-height:72px}
 #logo{transform-origin:50% 100%}#logo.lift{animation:lift .7s ease-in-out}
+.head-end{display:flex;align-items:center;gap:20px}
+.account{display:grid;place-items:center;min-width:32px;min-height:44px}
+.account span{width:32px;height:32px;border-radius:50%;background:var(--pale)}
 nav{display:flex;gap:4px}
 nav a{position:relative;display:flex;align-items:center;min-height:44px;padding:0 14px;font:400 19px/1 var(--title);color:var(--soft);text-decoration:none}
 nav svg{display:none}
@@ -69,20 +49,14 @@ nav a[aria-current=page],nav a:hover{color:var(--blue)}
 nav a[aria-current=page]::after{transform:none}
 /* 휴대폰: 메뉴가 엄지 아래로 내려온다 */
 @media(max-width:860px){
-body:has(#tabs:not([hidden])){--bottom:calc(66px + env(safe-area-inset-bottom));padding-bottom:var(--bottom)}
+body:has(#tabs){--bottom:calc(66px + env(safe-area-inset-bottom));padding-bottom:var(--bottom)}
 nav{position:fixed;inset:auto 0 0;z-index:50;display:grid;grid-template-columns:repeat(3,1fr);height:var(--bottom);padding:0 8px env(safe-area-inset-bottom);border-top:2px solid var(--blue);background:#fff}
 nav a{flex-direction:column;justify-content:center;gap:3px;padding:0;font-size:13px}
 nav a::after{display:none}
 nav svg{display:block;width:32px;height:32px;padding:4px;border-radius:12px;transition:transform .3s var(--pop)}
 nav a[aria-current=page] svg{background:var(--blue);color:#fff;transform:rotate(-6deg) scale(1.08)}
 }
-</style>
-<header>
-<svg id="logo" width="40" height="40" viewBox="0 0 64 64" role="img" aria-label="물오름"><rect x="8" y="8" width="48" height="48" rx="9" fill="#fff"/><path d="M8 32C18 26 24 26 32 32S48 38 56 32V56H8Z" fill="#1238d6"/><rect x="8" y="8" width="48" height="48" rx="9" fill="none" stroke="#1238d6" stroke-width="8"/></svg>
-<nav id="tabs" aria-label="메뉴" hidden><a href="#drink"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3.500C15.500 8 18.500 11 18.500 14.500A6.500 6.500 0 0 1 5.500 14.500C5.500 11 8.500 8 12 3.500Z"/></svg>물 마시기</a><a href="#calendar"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3.500" y="5" width="17" height="15.500" rx="3"/><path d="M3.500 10h17M8 3v4M16 3v4"/></svg>달력</a><a href="#stamps"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 20.500h14M5.500 16.500h13v-1.500a2 2 0 0 0-2-2h-2.300C13.500 11 15.500 9 15.500 6.800a3.500 3.500 0 0 0-7 0C8.500 9 10.500 11 9.800 13H7.500a2 2 0 0 0-2 2Z"/></svg>도장함</a></nav>
-</header>
 
-<style>
 #tank{overflow-x:clip;flex:1 1 auto;display:flex;flex-wrap:wrap;align-items:stretch}
 .col{flex:1 1 360px;padding:32px 20px 32px max(5vw,20px);display:flex;flex-direction:column;justify-content:center;align-items:flex-start;gap:24px;position:relative;z-index:1}
 #stage{position:relative;flex:2 1 480px;min-height:min(560px,120vw)}
@@ -93,7 +67,7 @@ nav a[aria-current=page] svg{background:var(--blue);color:#fff;transform:rotate(
 #today{display:flex;align-items:center;gap:16px;min-height:84px;font-size:17px;font-weight:600}
 #today svg{flex:none;rotate:-8deg}
 #status{display:block}#status b{font:700 2.1em/1 var(--hand);color:var(--blue);margin:0 .06em}
-#won{display:block;font:400 19px/1.4 var(--title);color:var(--blue)}#won:empty{display:none}
+#won{display:block;font:400 19px/1.4 var(--title);color:var(--blue)}
 #choose{display:grid;gap:10px}#choose>b{font:400 19px/1.2 var(--title)}#choose .row{gap:8px}
 #choose button{width:60px;height:60px;border:2px solid transparent;border-radius:50%;display:grid;place-items:center;transition:transform .25s var(--pop),border-color .15s}
 #choose button:active{transform:scale(.9)}#choose button[aria-pressed=true]{border-color:var(--blue);transform:rotate(-6deg) scale(1.06)}
@@ -113,34 +87,7 @@ nav a[aria-current=page] svg{background:var(--blue);color:#fff;transform:rotate(
 .goal div{display:flex;align-items:center;gap:2px;padding:2px;border:2px solid var(--blue);border-radius:999px}
 .goal output{min-width:5.8em;text-align:center}
 .fine{font-size:14px;line-height:1.6;color:var(--soft)}
-</style>
-<main id="tank">
-<section class="col" id="wait" aria-live="polite"><p style="font-size:18px">기록을 불러오고 있어요</p></section>
 
-<section class="col" id="start" hidden>
-<div style="display:grid;gap:10px"><h1>하루에 얼마나 마실까요?</h1><p style="font-size:18px">성별에 맞춰 하루 목표를 정해드려요.</p></div>
-<div class="sexes">
-<button type="button" data-sex="f"><b>여자</b><span><strong>8잔</strong>1.6L</span></button>
-<button type="button" data-sex="m"><b>남자</b><span><strong>10잔</strong>2.0L</span></button>
-</div>
-<div class="goal"><span>하루 목표</span><div><button type="button" class="sq less" aria-label="목표 한 잔 줄이기">−</button><output></output><button type="button" class="sq more" aria-label="목표 한 잔 늘리기">+</button></div></div>
-<button type="button" class="main big" id="begin">이 목표로 시작하기</button>
-<p class="fine">한 잔은 200ml예요. 유럽식품안전청(EFSA)의 하루 수분 충분섭취량(여성 2.0L, 남성 2.5L)에서 음식으로 먹는 약 20%를 뺀 양입니다. 임신 중이거나 신장·심장 질환이 있다면 의사와 목표를 정하세요.</p>
-</section>
-
-<section class="col" id="drink" hidden>
-<h1>물오름</h1>
-<p>물병을 다 채우면 오늘 달력에 도장이 찍혀요.</p>
-<div class="row"><button type="button" class="main big" id="sip" data-fx="46"></button><button type="button" class="line" id="undo">한 잔 빼기</button></div>
-<div id="today"><svg id="seal" width="84" height="84" role="img" hidden><use/></svg><div aria-live="polite"><span id="status"></span><span id="won"></span></div></div>
-<div id="choose" hidden><b>오늘은 어떤 도장을 찍을까요?</b><div class="row"></div></div>
-<div id="nextup"><span></span><i><b></b></i></div>
-</section>
-
-<div id="stage"><canvas id="sea" role="img" aria-label="마신 만큼 물이 차오르는 투명한 물병과 그 둘레를 헤엄치는 고래, 열대어, 거북"></canvas></div>
-</main>
-
-<style>
 #calendar{width:100%;max-width:1288px;margin:0 auto;padding:40px max(5vw,20px) 64px;display:flex;flex-wrap:wrap;gap:48px 64px;align-items:flex-start}
 .month{flex:999 1 520px}
 .bar{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:18px}
@@ -171,24 +118,7 @@ nav a[aria-current=page] svg{background:var(--blue);color:#fff;transform:rotate(
 #cups{display:flex;flex-wrap:wrap;gap:6px}
 #cups svg{animation:stamp .3s calc(var(--i)*30ms) var(--pop) backwards}
 #again{justify-self:start;min-height:44px;font:400 17px/1 var(--title);color:var(--soft);text-decoration:underline;text-underline-offset:4px}
-</style>
-<main id="calendar" hidden>
-<section class="month" aria-label="월별 기록">
-<div class="bar"><h1><small id="year"></small><span id="month"></span></h1><div style="display:flex;gap:8px">
-<button type="button" class="sq" id="prev" aria-label="이전 달"><svg width="18" height="18" aria-hidden="true"><path d="M11 3L5 9L11 15" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
-<button type="button" class="sq" id="next" aria-label="다음 달"><svg width="18" height="18" aria-hidden="true"><path d="M7 3L13 9L7 15" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg></button></div></div>
-<div class="week" aria-hidden="true"><span>일</span><span>월</span><span>화</span><span>수</span><span>목</span><span>금</span><span>토</span></div>
-<div id="days"></div>
-</section>
-<aside class="side" aria-label="요약">
-<div class="sum"><div>이달의 도장<strong id="count"></strong></div><div>이어 온 날<strong id="streak"></strong></div></div>
-<div id="one" aria-live="polite"><div><h2></h2><p></p></div><div id="cups" aria-hidden="true"></div></div>
-<div class="goal"><span>하루 목표</span><div><button type="button" class="sq less" aria-label="목표 한 잔 줄이기">−</button><output></output><button type="button" class="sq more" aria-label="목표 한 잔 늘리기">+</button></div></div>
-<div style="display:grid;gap:6px"><button type="button" id="again">성별로 목표 다시 정하기</button><p class="fine" id="where"></p></div>
-</aside>
-</main>
 
-<style>
 #stamps{width:100%;max-width:1288px;margin:0 auto;padding:40px max(5vw,20px) 64px;display:grid;gap:32px}
 #stamps h1{font-size:clamp(44px,5vw,60px);margin-bottom:8px}#stamps h1+p{font-size:18px;max-width:560px}
 #shelf{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(230px,100%),1fr));gap:16px}
@@ -205,13 +135,7 @@ nav a[aria-current=page] svg{background:var(--blue);color:#fff;transform:rotate(
 .card h2{font-size:23px;line-height:1.3}.card p{font-size:15px;color:var(--soft)}
 .card .foot{width:100%;min-height:48px;display:grid;align-content:center;gap:8px}
 .card .foot .main:disabled{background:none;border-color:transparent;color:var(--blue)}
-</style>
-<main id="stamps" hidden>
-<div><h1>도장함</h1><p id="tally"></p><p class="fine" id="hint" style="margin-top:6px">도장을 끌면 돌아가고, 누르면 바닥에 새긴 그림이 보여요.</p></div>
-<div id="shelf"></div>
-</main>
 
-<style>
 #press{position:fixed;inset:0;z-index:60;display:grid;place-items:center;overflow:hidden;background:rgba(255,255,255,.86);animation:show .2s;cursor:pointer}
 #press.bye{opacity:0;transition:opacity .2s}
 @keyframes show{from{opacity:0}}
@@ -225,11 +149,6 @@ nav a[aria-current=page] svg{background:var(--blue);color:#fff;transform:rotate(
 #press.hit svg{visibility:visible}
 #press.hit #leaf{animation:thud .32s}
 @keyframes thud{0%{transform:scale(.955) translateY(7px)}40%{transform:scale(1.012) rotate(-.8deg)}70%{transform:rotate(.5deg)}to{transform:none}}
-</style>
-<div id="press" aria-hidden="true" hidden><div id="leaf"><b></b><svg><use/></svg><div class="shade"></div><canvas></canvas></div></div>
-<script src="sea.js"></script>
-<script src="fx.js"></script>
-<script src="handles.js"></script>
-<script src="app.js"></script>
-</body>
-</html>
+
+.toast{position:fixed;left:16px;right:16px;bottom:calc(20px + var(--bottom));z-index:55;display:flex;justify-content:center;pointer-events:none}
+.toast span{padding:12px 20px;border-radius:24px;background:var(--ink);color:#fff;box-shadow:0 0 0 2px #fff;animation:sheet .3s var(--pop)}

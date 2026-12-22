@@ -1,3 +1,5 @@
+import type { StampId } from './stamps';
+
 // 도장함의 3D 도장: 나무 손잡이, 황동 받침, 바닥에 새긴 그림. 끌면 돌아가고 누르면 뒤집힌다
 const HANDLE = `
 precision highp float;
@@ -73,24 +75,37 @@ void main(){
   c = pow(clamp(c, 0., 1.), vec3(.92));
   gl_FragColor = vec4(c * a, a);
 }`;
-class Handles {
-  constructor() {
-    this.tones = {
+type Pose = { yaw: number; pitch: number; roll: number };
+type Spin = Pose & { raf: number };
+type Kit = { gl: WebGLRenderingContext; u: Record<string, WebGLUniformLocation | null> };
+const REST: Pose = { yaw: 0.4, pitch: 0.32, roll: -0.2 };
+export const HANDLE_W = 480, HANDLE_H = 520;
+
+export class Handles {
+  private kit: Kit | null = null;
+  private cv: HTMLCanvasElement;
+  private calm = window.matchMedia('(prefers-reduced-motion: reduce)');
+  private arts: Partial<Record<StampId, WebGLTexture>> = {};
+  private live: Partial<Record<StampId, HTMLCanvasElement>> = {};
+  private pose: Record<StampId, Spin> = { black: { ...REST, raf: 0 }, orange: { ...REST, raf: 0 }, turtle: { ...REST, raf: 0 }, whale: { ...REST, raf: 0 } };
+  /** 나뭇결의 어두운 색과 밝은 색 */
+  private tones: Record<StampId, [number[], number[]]> = {
       black: [[.05, .045, .05], [.25, .21, .20]], orange: [[.52, .17, .03], [.95, .47, .15]],
       turtle: [[.23, .23, .09], [.54, .53, .27]], whale: [[.03, .10, .40], [.17, .38, .90]]
-    };
-    this.pose = {}; this.arts = {}; this.live = {};
-    this.calm = window.matchMedia('(prefers-reduced-motion: reduce)');
+  };
+
+  constructor() {
     this.cv = document.createElement('canvas'); this.cv.width = 480; this.cv.height = 520;
-    const lost = () => { this.gl = null; };
-    this.cv.addEventListener('webglcontextlost', (e) => { e.preventDefault(); lost(); });
-    this.cv.addEventListener('webglcontextrestored', () => { this.arts = {}; this.init(); Object.keys(this.live).forEach((id) => this.draw(id)); });
+    this.cv.addEventListener('webglcontextlost', (e) => { e.preventDefault(); this.kit = null; });
+    this.cv.addEventListener('webglcontextrestored', () => { this.arts = {}; this.init(); for (const id in this.live) this.draw(id as StampId); });
     this.init();
   }
-  init() {
+  /** 이 기기에서 3D를 쓸 수 있는지 */
+  get ok() { return this.kit !== null; }
+  private init() {
     const gl = this.cv.getContext('webgl', { alpha: true, premultipliedAlpha: true, antialias: false, preserveDrawingBuffer: true });
     if (!gl) return;
-    const make = (type, src) => { const s = gl.createShader(type); gl.shaderSource(s, src); gl.compileShader(s); if (!gl.getShaderParameter(s, gl.COMPILE_STATUS)) console.error(gl.getShaderInfoLog(s)); return s; };
+    const make = (type: number, src: string) => { const s = gl.createShader(type)!; gl.shaderSource(s, src); gl.compileShader(s); if (!gl.getShaderParameter(s, gl.COMPILE_STATUS)) console.error(gl.getShaderInfoLog(s)); return s; };
     const pr = gl.createProgram();
     gl.attachShader(pr, make(gl.VERTEX_SHADER, 'attribute vec2 a;void main(){gl_Position=vec4(a,0.,1.);}')); gl.attachShader(pr, make(gl.FRAGMENT_SHADER, HANDLE));
     gl.bindAttribLocation(pr, 0, 'a'); gl.linkProgram(pr);
@@ -100,120 +115,103 @@ class Handles {
     gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 3, -1, -1, 3]), gl.STATIC_DRAW);
     gl.enableVertexAttribArray(0); gl.vertexAttribPointer(0, 2, gl.FLOAT, false, 0, 0);
     gl.viewport(0, 0, 480, 520);
-    this.u = {}; for (const k of ['res', 'turn', 'dark', 'light', 'art']) this.u[k] = gl.getUniformLocation(pr, k);
-    gl.uniform2f(this.u.res, 480, 520); gl.uniform1i(this.u.art, 0);
-    this.gl = gl;
+    const u: Kit['u'] = {}; for (const k of ['res', 'turn', 'dark', 'light', 'art']) u[k] = gl.getUniformLocation(pr, k);
+    gl.uniform2f(u.res, 480, 520); gl.uniform1i(u.art, 0);
+    this.kit = { gl, u };
   }
   // 화면에 쓰는 도장 그림을 그대로 가져와 바닥에 새길 무늬로 바꾼다
-  art(id) {
-    if (this.arts[id]) return this.arts[id];
-    const gl = this.gl, tex = this.arts[id] = gl.createTexture();
-    const fill = (src) => {
+  private art(id: StampId, gl: WebGLRenderingContext) {
+    const known = this.arts[id];
+    if (known) return known;
+    const tex = this.arts[id] = gl.createTexture();
+    const fill = (src: HTMLCanvasElement) => {
       gl.bindTexture(gl.TEXTURE_2D, tex); gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, true);
       gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, src);
       gl.generateMipmap(gl.TEXTURE_2D);
       gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR);
       gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
     };
-    const c = document.createElement('canvas'); c.width = c.height = 512; const g = c.getContext('2d', { willReadFrequently: true });
+    const c = document.createElement('canvas'); c.width = c.height = 512; const g = c.getContext('2d', { willReadFrequently: true })!;
     g.fillRect(0, 0, 512, 512); fill(c);
-    const body = document.getElementById('stamp-' + id).innerHTML, img = new Image();
+    const body = document.getElementById('stamp-' + id)?.innerHTML ?? '', img = new Image();
     img.onload = () => {
       g.drawImage(img, 0, 0, 512, 512);
       // 흰 부분만 남긴다: 가장 어두운 색 성분이 밝을수록 흰색이다
       const d = g.getImageData(0, 0, 512, 512), p = d.data;
       for (let i = 0; i < p.length; i += 4) { const v = Math.max(0, Math.min(255, (Math.min(p[i], p[i + 1], p[i + 2]) - 110) * 1.76)); p[i] = p[i + 1] = p[i + 2] = v; }
       g.putImageData(d, 0, 0);
-      if (this.gl === gl) { fill(c); this.draw(id); }
+      if (this.kit?.gl === gl) { fill(c); this.draw(id); }
     };
     img.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" width="512" height="512" viewBox="0 0 100 100"><defs><clipPath id="round"><circle cx="50" cy="50" r="48"/></clipPath></defs>' + body + '</svg>');
     return tex;
   }
-  draw(id) { if (this.live[id]) this.paint(this.live[id], id, this.pose[id]); }
-  paint(cv, id, p) {
-    const gl = this.gl;
-    if (!gl) return;
-    const tex = this.art(id), [dark, light] = this.tones[id];
+  private draw(id: StampId) { const cv = this.live[id]; if (cv) this.paint(cv, id, this.pose[id]); }
+  private paint(cv: HTMLCanvasElement, id: StampId, p: Pose) {
+    if (!this.kit) return;
+    const { gl, u } = this.kit, tex = this.art(id, gl), [dark, light] = this.tones[id];
     gl.bindTexture(gl.TEXTURE_2D, tex);
-    gl.uniform3f(this.u.turn, p.yaw, p.pitch, p.roll); gl.uniform3fv(this.u.dark, dark); gl.uniform3fv(this.u.light, light);
+    gl.uniform3f(u.turn, p.yaw, p.pitch, p.roll); gl.uniform3fv(u.dark, dark); gl.uniform3fv(u.light, light);
     gl.drawArrays(gl.TRIANGLES, 0, 3);
-    const g = cv.getContext('2d');
+    const g = cv.getContext('2d')!;
     g.clearRect(0, 0, 480, 520); g.drawImage(this.cv, 0, 0);
   }
-  flip(id) {
+  flip(id: StampId) {
     const p = this.pose[id], back = p.pitch > -0.5, from = { ...p }, turn = Math.PI * 2;
-    const to = back ? { yaw: Math.round(p.yaw / turn) * turn, pitch: -1.22, roll: 0 } : { yaw: p.yaw, pitch: 0.32, roll: -0.2 };
+    const to: Pose = back ? { yaw: Math.round(p.yaw / turn) * turn, pitch: -1.22, roll: 0 } : { yaw: p.yaw, pitch: 0.32, roll: -0.2 };
     cancelAnimationFrame(p.raf);
     if (this.calm.matches) { Object.assign(p, to); this.draw(id); return; }
-    const start = performance.now(), step = (now) => {
+    const start = performance.now(), step = (now: number) => {
       const t = Math.min(1, Math.max(0, now - start) / 600), e = 1 - (1 - t) ** 3;
-      for (const k in to) p[k] = from[k] + (to[k] - from[k]) * e;
+      for (const k of ['yaw', 'pitch', 'roll'] as const) p[k] = from[k] + (to[k] - from[k]) * e;
       this.draw(id);
       if (t < 1) p.raf = requestAnimationFrame(step);
     };
     p.raf = requestAnimationFrame(step);
   }
-  // 도장이 내려와 찍고 올라가는 장면. box는 #press이고, 끝나면 done을 부른다.
-  // swing은 바닥에 닿기 260ms 전에 부른다: 닿는 순간 구름이 터지도록
-  press(box, id, done, swing) {
-    if (this.stop) this.stop();
-    if (!this.gl || this.calm.matches) { done(); return; }
-    const cv = box.querySelector('canvas'), shade = box.querySelector('.shade');
-    cv.width = 480; cv.height = 520;
-    box.className = ''; box.hidden = false;
+  /** 카드의 도장을 끌거나 화살표 키로 돌린다 */
+  turn(id: StampId, dx: number, dy: number) {
+    const p = this.pose[id];
+    cancelAnimationFrame(p.raf);
+    p.yaw += dx; p.pitch = Math.max(-1.5, Math.min(1.2, p.pitch + dy));
+    this.draw(id);
+  }
+  /** 이 캔버스에 도장을 그려 둔다. 돌려주는 함수를 부르면 그만 그린다 */
+  show(id: StampId, cv: HTMLCanvasElement) {
+    this.live[id] = cv; this.draw(id);
+    return () => { cancelAnimationFrame(this.pose[id].raf); delete this.live[id]; };
+  }
+  /**
+   * 도장이 내려와 찍고 올라가는 장면. 돌려주는 함수를 부르면 멈춘다.
+   * swing은 바닥에 닿기 260ms 전에 부른다: 닿는 순간 구름이 터지도록.
+   */
+  press(cv: HTMLCanvasElement, shade: HTMLElement, id: StampId, on: { swing: () => void; hit: () => void; bye: () => void; end: () => void }) {
     // 시각(ms), 가로, 세로, 크기, 앞으로 기운 정도, 옆으로 기운 정도, 진하기
     const keys = [
       [0, 90, -300, 1.32, 0.25, -0.40, 0], [420, 14, -96, 1.20, 0.95, -0.12, 1], [520, 12, -104, 1.22, 0.92, -0.14, 1],
       [660, 0, 0, 1, 1.25, 0, 1], [860, 0, 0, 1, 1.25, 0, 1], [1320, 110, -320, 1.32, 0.35, -0.45, 0]
     ];
-    const ease = [(t) => 1 - (1 - t) ** 3, (t) => t, (t) => t * t * t, (t) => t, (t) => t * t];
+    const ease = [(t: number) => 1 - (1 - t) ** 3, (t: number) => t, (t: number) => t * t * t, (t: number) => t, (t: number) => t * t];
+    const cues: [number, () => void][] = [[400, on.swing], [660, on.hit], [2000, on.bye], [2220, on.end]];
     const start = performance.now();
-    let raf = 0, hit = false, swung = false;
-    const end = this.stop = () => {
-      cancelAnimationFrame(raf); box.onclick = null; this.stop = null;
-      box.hidden = true; box.className = ''; done();
-    };
-    const step = (now) => {
+    let raf = 0;
+    const step = (now: number) => {
       const t = Math.max(0, now - start);
-      if (t >= 400 && !swung) { swung = true; if (swing) swing(); }
-      if (t >= 660 && !hit) { hit = true; box.classList.add('hit'); if (navigator.vibrate) navigator.vibrate(18); }
-      if (t >= 2000) box.classList.add('bye');
-      if (t >= 2220) { end(); return; }
+      while (cues.length && t >= cues[0][0]) cues.shift()![1]();
+      if (!cues.length) return;
       if (t < 1320) {
         const i = keys.findIndex((k) => k[0] > t) - 1, a = keys[i], b = keys[i + 1], e = ease[i]((t - a[0]) / (b[0] - a[0]));
         const [x, y, size, pitch, roll, show] = a.slice(1).map((v, n) => v + (b[n + 1] - v) * e);
-        cv.style.transform = 'translate(' + x + 'px,' + y + 'px) scale(' + size + ')'; cv.style.opacity = show;
-        shade.style.opacity = show * Math.max(0, 1 + y / 220); shade.style.scale = 1 - y / 260;
+        cv.style.transform = `translate(${x}px,${y}px) scale(${size})`; cv.style.opacity = String(show);
+        shade.style.opacity = String(show * Math.max(0, 1 + y / 220)); shade.style.scale = String(1 - y / 260);
         this.paint(cv, id, { yaw: 0.4, pitch, roll });
-      } else { cv.style.opacity = 0; shade.style.opacity = 0; }
+      } else { cv.style.opacity = '0'; shade.style.opacity = '0'; }
       raf = requestAnimationFrame(step);
     };
-    box.onclick = end;
     raf = requestAnimationFrame(step);
-  }
-  // 카드 안의 [data-spin] 버튼마다 도장을 그리고 돌릴 수 있게 한다
-  attach(root) {
-    this.live = {};
-    root.querySelectorAll('[data-spin]').forEach((b) => {
-      const id = b.dataset.spin, cv = b.querySelector('canvas');
-      if (!this.gl) { b.hidden = true; return; }
-      const p = this.pose[id] = this.pose[id] || { yaw: 0.4, pitch: 0.32, roll: -0.2 };
-      cv.width = 480; cv.height = 520; this.live[id] = cv;
-      const move = (dx, dy) => { cancelAnimationFrame(p.raf); p.yaw += dx; p.pitch = Math.max(-1.5, Math.min(1.2, p.pitch + dy)); this.draw(id); };
-      let at = null, far = 0;
-      b.addEventListener('pointerdown', (e) => { if (e.button) return; at = [e.clientX, e.clientY]; far = 0; b.setPointerCapture(e.pointerId); });
-      b.addEventListener('pointermove', (e) => {
-        if (!at) return;
-        const dx = e.clientX - at[0], dy = e.clientY - at[1]; at = [e.clientX, e.clientY]; far += Math.abs(dx) + Math.abs(dy);
-        move(dx * 0.012, dy * 0.012);
-      });
-      for (const k of ['pointerup', 'pointercancel']) b.addEventListener(k, () => { at = null; });
-      b.addEventListener('click', () => { if (far < 6) this.flip(id); far = 0; });
-      b.addEventListener('keydown', (e) => {
-        const v = { ArrowLeft: [-0.2, 0], ArrowRight: [0.2, 0], ArrowUp: [0, -0.2], ArrowDown: [0, 0.2] }[e.key];
-        if (v) { e.preventDefault(); move(v[0], v[1]); }
-      });
-      this.draw(id);
-    });
+    return () => cancelAnimationFrame(raf);
   }
 }
+
+let shared: Handles | null = null;
+/** WebGL 화면은 하나만 만들어 함께 쓴다. 브라우저에서만 부를 것 */
+export const handles = () => shared ??= new Handles();

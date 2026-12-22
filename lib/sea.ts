@@ -1,4 +1,4 @@
-// 물병과 바다 친구들. 화면에 그리는 일만 하고 기록은 app.js가 맡는다
+// 물병과 바다 친구들. 화면에 그리는 일만 하고 기록은 lib/record.ts가 맡는다
 const VERT = 'attribute vec2 a;void main(){gl_Position=vec4(a,0.,1.);}';
 // 1단계: 입체 고래를 글자 한 칸이 점 하나인 작은 그림으로 그린다
 const WHALE = `
@@ -360,63 +360,79 @@ void main(){
   }
   gl_FragColor = vec4(clamp(o, 0., 1.), 1.);
 }`;
-class Sea {
-  constructor(stage, canvas) {
-    this.stage = stage; this.wc = canvas;
-    this.cups = 0; this.goal = 8;
-    this.fill = null; this.slosh = 0; this.sv = 0; this.tilt = 0; this.aim = 0; this.time = 0;
-    this.mq = window.matchMedia('(prefers-reduced-motion: reduce)');
+type Pass = { pr: WebGLProgram; u: Record<string, WebGLUniformLocation | null> };
+type Target = { tex: WebGLTexture; fb: WebGLFramebuffer; size: (w: number, h: number) => void };
+type Swimmer = { kind: number; z: number; size?: number; beat?: number; pos?: number[]; head?: number[] };
+/** 그림에 필요한 것이 모두 준비됐을 때만 있다 */
+type Kit = { gl: WebGLRenderingContext; whale: Pass; critter: Pass; type: Pass; glass: Pass; small: Target; back: Target; glyphs: WebGLTexture };
+
+export class Sea {
+  private cups = 0; private goal = 8;
+  private fill: number | null = null;
+  private slosh = 0; private sv = 0; private tilt = 0; private aim = 0; private time = 0;
+  private W = 0; private H = 0; private cell = 3; private cols = 0; private rows = 0;
+  private kit: Kit | null = null;
+  private lost = false; private dirty = true; private raf = 0; private last = 0;
+  private mq = window.matchMedia('(prefers-reduced-motion: reduce)');
+  private off = new AbortController();
+  private watch: ResizeObserver;
+
+  constructor(private stage: HTMLElement, private wc: HTMLCanvasElement) {
+    const signal = this.off.signal;
     this.initGL();
     // 휴대폰에서 그래픽이 잠시 끊겼다 돌아오면 다시 준비한다
-    canvas.addEventListener('webglcontextlost', (e) => { e.preventDefault(); this.gl = null; this.lost = true; });
-    canvas.addEventListener('webglcontextrestored', () => { this.lost = false; this.initGL(); this.layout(); });
-    this.start = () => {
-      cancelAnimationFrame(this.raf);
-      this.last = performance.now();
-      if (this.still()) { this.fill = null; this.slosh = this.sv = this.tilt = this.aim = 0; this.frame(0); }
-      else this.raf = requestAnimationFrame(this.tick);
-    };
-    this.tick = (now) => {
-      if (now - this.last >= 15) { const dt = Math.min(0.05, (now - this.last) / 1000); this.last = now; this.frame(dt); }
-      this.raf = requestAnimationFrame(this.tick);
-    };
-    this.mq.addEventListener('change', this.start);
-    new ResizeObserver(() => { this.layout(); this.frame(0); }).observe(stage);
+    wc.addEventListener('webglcontextlost', (e) => { e.preventDefault(); this.kit = null; this.lost = true; }, { signal });
+    wc.addEventListener('webglcontextrestored', () => { this.lost = false; this.initGL(); this.layout(); }, { signal });
+    this.mq.addEventListener('change', this.start, { signal });
+    this.watch = new ResizeObserver(() => { this.layout(); this.frame(0); });
+    this.watch.observe(stage);
     stage.addEventListener('pointermove', (e) => {
       if (this.still()) return;
       const b = stage.getBoundingClientRect();
       this.aim = -((e.clientX - b.left) / b.width - 0.5) * 0.16;
-    });
-    stage.addEventListener('pointerleave', () => { this.aim = 0; });
+    }, { signal });
+    stage.addEventListener('pointerleave', () => { this.aim = 0; }, { signal });
     this.layout(); this.start();
-    if (document.fonts) document.fonts.load("700 14px 'IBM Plex Sans KR'", '물ㅁㄹㅇㅅㅡㅣ').then(() => { if (this.gl) { this.atlas(); this.dirty = true; this.frame(0); } }).catch(() => {});
+    document.fonts?.load("700 14px 'IBM Plex Sans KR'", '물ㅁㄹㅇㅅㅡㅣ').then(() => { if (this.kit && !signal.aborted) { this.atlas(this.kit); this.dirty = true; this.frame(0); } }).catch(() => {});
   }
-  still() { return this.mq.matches; }
+  /** 화면에서 사라질 때 모든 움직임과 듣기를 멈춘다 */
+  dispose() { cancelAnimationFrame(this.raf); this.watch.disconnect(); this.off.abort(); }
+  private start = () => {
+    cancelAnimationFrame(this.raf);
+    this.last = performance.now();
+    if (this.still()) { this.fill = null; this.slosh = this.sv = this.tilt = this.aim = 0; this.frame(0); }
+    else this.raf = requestAnimationFrame(this.tick);
+  };
+  private tick = (now: number) => {
+    if (now - this.last >= 15) { const dt = Math.min(0.05, (now - this.last) / 1000); this.last = now; this.frame(dt); }
+    this.raf = requestAnimationFrame(this.tick);
+  };
+  private still() { return this.mq.matches; }
   // 마신 잔 수와 목표를 알려주면 물이 그만큼 차오른다
-  set(cups, goal) {
+  set(cups: number, goal: number) {
     if (cups === this.cups && goal === this.goal) return;
     if (!this.still() && cups !== this.cups) this.sv += cups > this.cups ? 0.75 : -0.4;
     this.cups = cups; this.goal = goal; this.dirty = true;
     if (this.still()) { this.fill = null; this.frame(0); }
   }
-  initGL() {
+  private initGL() {
     const gl = this.wc.getContext('webgl', { alpha: true, premultipliedAlpha: true, antialias: false });
     if (!gl) return;
-    const make = (type, src) => { const s = gl.createShader(type); gl.shaderSource(s, src); gl.compileShader(s); if (!gl.getShaderParameter(s, gl.COMPILE_STATUS)) console.error(gl.getShaderInfoLog(s)); return s; };
-    const link = (src, names) => {
+    const make = (type: number, src: string) => { const s = gl.createShader(type)!; gl.shaderSource(s, src); gl.compileShader(s); if (!gl.getShaderParameter(s, gl.COMPILE_STATUS)) console.error(gl.getShaderInfoLog(s)); return s; };
+    const link = (src: string, names: string[]): Pass | null => {
       const pr = gl.createProgram();
       gl.attachShader(pr, make(gl.VERTEX_SHADER, VERT)); gl.attachShader(pr, make(gl.FRAGMENT_SHADER, src));
       gl.bindAttribLocation(pr, 0, 'a'); gl.linkProgram(pr);
       if (!gl.getProgramParameter(pr, gl.LINK_STATUS)) return null;
-      const u = {}; for (const k of names) u[k] = gl.getUniformLocation(pr, k);
+      const u: Pass['u'] = {}; for (const k of names) u[k] = gl.getUniformLocation(pr, k);
       return { pr, u };
     };
-    const target = (filter) => {
+    const target = (filter: number): Target => {
       const tex = gl.createTexture(), fb = gl.createFramebuffer();
       gl.bindTexture(gl.TEXTURE_2D, tex);
       for (const k of [gl.TEXTURE_WRAP_S, gl.TEXTURE_WRAP_T]) gl.texParameteri(gl.TEXTURE_2D, k, gl.CLAMP_TO_EDGE);
       for (const k of [gl.TEXTURE_MIN_FILTER, gl.TEXTURE_MAG_FILTER]) gl.texParameteri(gl.TEXTURE_2D, k, filter);
-      const size = (w, h) => {
+      const size = (w: number, h: number) => {
         gl.bindTexture(gl.TEXTURE_2D, tex);
         gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, w, h, 0, gl.RGBA, gl.UNSIGNED_BYTE, null);
         gl.bindFramebuffer(gl.FRAMEBUFFER, fb);
@@ -424,24 +440,22 @@ class Sea {
       };
       return { tex, fb, size };
     };
-    this.pWhale = link(WHALE, ['res', 'aspect', 'orbit', 'beat', 'lift', 'climb']);
-    this.pCritter = link(CRITTER, ['res', 'aspect', 'beat', 'kind', 'size', 'pos', 'head']);
-    this.pType = link(TYPE, ['res', 'cells', 'cell', 'front', 'paper', 'whale', 'atlas']);
-    this.pGlass = link(FRAG, ['res', 'level', 'tilt', 'slosh', 'goal', 'grid']);
-    if (!this.pWhale || !this.pCritter || !this.pType || !this.pGlass) return;
+    const whale = link(WHALE, ['res', 'aspect', 'orbit', 'beat', 'lift', 'climb']);
+    const critter = link(CRITTER, ['res', 'aspect', 'beat', 'kind', 'size', 'pos', 'head']);
+    const type = link(TYPE, ['res', 'cells', 'cell', 'front', 'paper', 'whale', 'atlas']);
+    const glass = link(FRAG, ['res', 'level', 'tilt', 'slosh', 'goal', 'grid']);
+    if (!whale || !critter || !type || !glass) return;
     gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer());
     gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 3, -1, -1, 3]), gl.STATIC_DRAW);
     gl.enableVertexAttribArray(0); gl.vertexAttribPointer(0, 2, gl.FLOAT, false, 0, 0);
     gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
-    this.small = target(gl.NEAREST); this.back = target(gl.LINEAR);
-    this.glyphs = gl.createTexture();
-    this.gl = gl;
-    this.atlas();
+    this.kit = { gl, whale, critter, type, glass, small: target(gl.NEAREST), back: target(gl.LINEAR), glyphs: gl.createTexture() };
+    this.atlas(this.kit);
   }
   // 글자판: 앞의 넷은 윤곽용, 나머지는 옅은 글자에서 짙은 글자 순서
-  atlas() {
-    const gl = this.gl, c = document.createElement('canvas'); c.width = 1024; c.height = 64;
-    const g = c.getContext('2d');
+  private atlas({ gl, glyphs }: Kit) {
+    const c = document.createElement('canvas'); c.width = 1024; c.height = 64;
+    const g = c.getContext('2d')!;
     g.fillStyle = '#000'; g.fillRect(0, 0, 1024, 64); g.fillStyle = g.strokeStyle = '#fff';
     g.lineWidth = 11; g.lineCap = 'round';
     [[32, 6, 32, 58], [8, 8, 56, 56], [6, 32, 58, 32], [8, 56, 56, 8]].forEach((l, i) => { g.beginPath(); g.moveTo(i * 64 + l[0], l[1]); g.lineTo(i * 64 + l[2], l[3]); g.stroke(); });
@@ -457,7 +471,7 @@ class Sea {
       g.fillText(ch, (m.actualBoundingBoxLeft - m.actualBoundingBoxRight) / 2, (m.actualBoundingBoxAscent - m.actualBoundingBoxDescent) / 2);
       g.restore();
     });
-    gl.bindTexture(gl.TEXTURE_2D, this.glyphs);
+    gl.bindTexture(gl.TEXTURE_2D, glyphs);
     gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, true);
     gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, c);
     gl.generateMipmap(gl.TEXTURE_2D);
@@ -466,7 +480,7 @@ class Sea {
     gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
     gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
   }
-  layout() {
+  private layout() {
     const W = this.wc.clientWidth, H = this.wc.clientHeight;
     if (!W || !H) return;
     const q = Math.min(2, window.devicePixelRatio || 1, Math.sqrt(2.4e6 / (W * H)));
@@ -474,13 +488,13 @@ class Sea {
     this.wc.width = Math.round(W * q); this.wc.height = Math.round(H * q);
     this.cell = Math.max(3, Math.round(Math.max(3.2, Math.min(4.6, W / 215)) * q));
     this.cols = Math.ceil(this.wc.width / this.cell); this.rows = Math.ceil(this.wc.height / this.cell);
-    if (this.gl) { this.small.size(this.cols, this.rows); this.back.size(this.wc.width, this.wc.height); }
+    if (this.kit) { this.kit.small.size(this.cols, this.rows); this.kit.back.size(this.wc.width, this.wc.height); }
     this.dirty = true;
   }
-  frame(dt) {
+  private frame(dt: number) {
     if (!this.W || !this.stage.clientWidth) return;
     this.time += dt;
-    let changed = (true) && dt > 0;
+    let changed = dt > 0;
     // 물: 차오르며 살짝 출렁이고 곧 잔잔해진다
     const to = Math.min(1, this.cups / this.goal);
     if (this.fill === null) this.fill = to;
@@ -491,26 +505,26 @@ class Sea {
     this.sv += (-60 * this.slosh - 3.2 * this.sv) * dt - lean * 2.5;
     this.slosh += this.sv * dt;
     if (Math.abs(lean) > 0.00005 || Math.abs(this.slosh) + Math.abs(this.sv) > 0.0008) changed = true;
-    if (changed || this.dirty) this.render();
+    if (changed || this.dirty) this.render(this.fill);
     this.dirty = false;
   }
-  render() {
-    const level = -1.38 + 1.98 * this.fill, gl = this.gl;
+  private render(full: number) {
+    const level = -1.38 + 1.98 * full;
     if (this.lost) return;
-    if (!gl) { this.flat(level); return; }
-    const w = this.wc.width, h = this.wc.height, on = true;
-    const pass = (p, fb, pw, ph) => { gl.useProgram(p.pr); gl.bindFramebuffer(gl.FRAMEBUFFER, fb); gl.viewport(0, 0, pw, ph); };
-    const bind = (n, tex, loc) => { gl.activeTexture(gl.TEXTURE0 + n); gl.bindTexture(gl.TEXTURE_2D, tex); gl.uniform1i(loc, n); };
+    if (!this.kit) { this.flat(level); return; }
+    const { gl, small, back, glyphs } = this.kit, w = this.wc.width, h = this.wc.height;
+    const pass = (p: Pass, fb: WebGLFramebuffer | null, pw: number, ph: number) => { gl.useProgram(p.pr); gl.bindFramebuffer(gl.FRAMEBUFFER, fb); gl.viewport(0, 0, pw, ph); };
+    const bind = (n: number, tex: WebGLTexture, loc: WebGLUniformLocation | null) => { gl.activeTexture(gl.TEXTURE0 + n); gl.bindTexture(gl.TEXTURE_2D, tex); gl.uniform1i(loc, n); };
     const fill = () => gl.drawArrays(gl.TRIANGLES, 0, 3);
     gl.disable(gl.BLEND);
 
-    const t = this.time, a = this.pWhale, b = this.pType, c = this.pGlass;
-    pass(a, this.small.fb, this.cols, this.rows);
+    const t = this.time, a = this.kit.whale, b = this.kit.type, c = this.kit.glass, d = this.kit.critter;
+    pass(a, small.fb, this.cols, this.rows);
     gl.clearColor(0, 0, 0, 0); gl.clear(gl.COLOR_BUFFER_BIT);
-    if (on) {
-      const whale = 2.5 - t * 0.27, d = this.pCritter;
+    {
+      const whale = 2.5 - t * 0.27;
       // 종류, 크기, 도는 반지름, 높이, 시작 각도, 도는 속도, 지느러미 박자
-      const swim = [
+      const swim: Swimmer[] = [
         [1, 0.40, 1.42, -1.02, 0.75, -0.20, 5.2],
         [2, 0.38, 1.36, -0.50, 4.3, 0.33, 6.4],
         [3, 0.47, 1.28, 1.16, 5.75, -0.15, 1.7]
@@ -526,8 +540,8 @@ class Sea {
         const p = v.kind ? d : a;
         gl.useProgram(p.pr);
         gl.uniform2f(p.u.res, w / this.cell, h / this.cell); gl.uniform1f(p.u.aspect, w / h);
-        if (v.kind) {
-          gl.uniform1f(p.u.beat, v.beat); gl.uniform1f(p.u.kind, v.kind); gl.uniform1f(p.u.size, v.size);
+        if (v.pos && v.head) {
+          gl.uniform1f(p.u.beat, v.beat ?? 0); gl.uniform1f(p.u.kind, v.kind); gl.uniform1f(p.u.size, v.size ?? 0);
           gl.uniform3fv(p.u.pos, v.pos); gl.uniform3fv(p.u.head, v.head);
         } else {
           gl.uniform1f(p.u.orbit, whale); gl.uniform1f(p.u.beat, t * 2.1);
@@ -536,25 +550,25 @@ class Sea {
         fill();
       });
     }
-    const type = (front, paper) => {
+    const type = (front: number, paper: number) => {
       gl.uniform2f(b.u.cells, this.cols, this.rows); gl.uniform1f(b.u.cell, this.cell); gl.uniform1f(b.u.front, front); gl.uniform1f(b.u.paper, paper);
-      bind(0, this.small.tex, b.u.whale); bind(1, this.glyphs, b.u.atlas); fill();
+      bind(0, small.tex, b.u.whale); bind(1, glyphs, b.u.atlas); fill();
     };
     // 물병 뒤쪽 고래 → 화면과 굴절용 그림
-    pass(b, this.back.fb, w, h); type(0, 1);
+    pass(b, back.fb, w, h); type(0, 1);
     pass(b, null, w, h); type(0, 0);
     gl.enable(gl.BLEND);
     pass(c, null, w, h);
-    bind(0, this.back.tex, c.u.grid);
+    bind(0, back.tex, c.u.grid);
     gl.uniform2f(c.u.res, w, h);
-    gl.uniform1f(c.u.level, this.fill < 0.004 ? -3 : level);
+    gl.uniform1f(c.u.level, full < 0.004 ? -3 : level);
     gl.uniform1f(c.u.tilt, this.tilt); gl.uniform1f(c.u.slosh, this.slosh); gl.uniform1f(c.u.goal, this.goal);
     fill();
     // 물병 앞쪽을 지나는 고래
-    if (on) { pass(b, null, w, h); type(1, 0); }
+    pass(b, null, w, h); type(1, 0);
   }
   // 3D를 쓸 수 없는 기기에서는 평면 물병
-  flat(level) {
+  private flat(level: number) {
     const g = this.wc.getContext('2d'); if (!g) return;
     const w = this.wc.width, h = this.wc.height, u = h * 0.25;
     g.setTransform(1, 0, 0, 1, 0, 0); g.clearRect(0, 0, w, h);
