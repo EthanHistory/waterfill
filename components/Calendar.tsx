@@ -1,9 +1,9 @@
 'use client';
 
 import { useEffect, useEffectEvent, useRef, useState } from 'react';
-import { burst } from '@/lib/burst';
 import { formatDay, keyOf, parseDay } from '@/lib/dates';
 import { dayIn, isFull, streak, type Log } from '@/lib/record';
+import { splash } from '@/lib/splash';
 import { stampOf } from '@/lib/stamps';
 import { ArrowIcon, Cup, StampArt } from './art';
 import { Goal } from './Goal';
@@ -26,7 +26,7 @@ export function Calendar({ log, today, goal, fresh, onSeen, onGoal, onRedo }: Pr
   useEffect(() => {
     const frame = requestAnimationFrame(() => {
       const el = inkedArt.current;
-      if (el) burst(el, { size: Math.max(40, el.clientWidth * 0.62), swoosh: true });
+      if (el) splash(el, Math.max(40, el.clientWidth * 0.62), 420); // 도장이 내려앉는 순간
       seen();
     });
     return () => cancelAnimationFrame(frame);

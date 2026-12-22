@@ -24,5 +24,5 @@ export function Preview({ fail }: { fail: boolean }) {
   const [empty] = useState<Log>({ me: null, days: {} });
   return open
     ? <App userId="preview" saved={empty} actions={actions} account={<span />} />
-    : <Landing><button type="button" className="main big" data-fx="46" onClick={() => setOpen(true)}>로그인하고 시작하기</button></Landing>;
+    : <Landing><button type="button" className="main big" data-fx="splash" onClick={() => setOpen(true)}>로그인하고 시작하기</button></Landing>;
 }

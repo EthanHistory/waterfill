@@ -1,11 +1,11 @@
 'use client';
 
 import { useCallback, useEffect, useRef, useState, useSyncExternalStore, type ReactNode } from 'react';
-import { burst } from '@/lib/burst';
 import { parseDay, todayKey } from '@/lib/dates';
 import { handles } from '@/lib/handles';
 import { BASE, clampGoal, dayIn, drink, isFull, owned, pickStamp, setGoal, type Log } from '@/lib/record';
 import { stampOf, type StampId } from '@/lib/stamps';
+import { splash } from '@/lib/splash';
 import { useLog, type Actions } from '@/lib/sync';
 import { CalendarIcon, DropIcon, Logo, StampIcon } from './art';
 import { Bottle } from './Bottle';
@@ -83,7 +83,7 @@ export function App({ userId, saved, actions, account }: Props) {
   const stamped = (played: boolean) => {
     setScene(null);
     setSeals((v) => v + 1);
-    if (!played && seal.current) burst(seal.current, { size: 60, swoosh: true });
+    if (!played && seal.current) splash(seal.current, 60, 120);
   };
 
   const d = log ? dayIn(log, today) : { c: 0, g: draft.goal };

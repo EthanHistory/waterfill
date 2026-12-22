@@ -1,8 +1,8 @@
 'use client';
 
 import { useEffect, useEffectEvent, useRef, useState } from 'react';
-import { burst, calm } from '@/lib/burst';
 import { HANDLE_H, HANDLE_W, handles } from '@/lib/handles';
+import { calm, splash } from '@/lib/splash';
 import type { StampId } from '@/lib/stamps';
 import { StampArt } from './art';
 
@@ -14,8 +14,7 @@ export function PressScene({ stamp, date, onDone }: { stamp: StampId; date: numb
   useEffect(() => {
     if (!handles().ok || calm()) { done(false); return; }
     return handles().press(canvas.current!, shade.current!, stamp, {
-      swing: () => burst(mark.current!, { size: 120, swoosh: true }),
-      hit: () => { setPhase('hit'); navigator.vibrate?.(18); },
+      hit: () => { setPhase('hit'); splash(mark.current!, 110); navigator.vibrate?.(18); },
       bye: () => setPhase('hit bye'),
       end: () => done(true),
     });

@@ -18,7 +18,7 @@ export default async function Home() {
       <StampSprite />
       {userId
         ? <App key={userId} userId={userId} saved={await loadLog(userId)} actions={{ load, save }} account={<UserButton />} />
-        : <Landing><SignInButton mode="modal"><button type="button" className="main big" data-fx="46">로그인하고 시작하기</button></SignInButton></Landing>}
+        : <Landing><SignInButton mode="modal"><button type="button" className="main big" data-fx="splash">로그인하고 시작하기</button></SignInButton></Landing>}
     </ClerkProvider>
   );
 }

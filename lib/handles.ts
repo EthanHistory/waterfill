@@ -182,16 +182,16 @@ export class Handles {
   }
   /**
    * 도장이 내려와 찍고 올라가는 장면. 돌려주는 함수를 부르면 멈춘다.
-   * swing은 바닥에 닿기 260ms 전에 부른다: 닿는 순간 구름이 터지도록.
+   * hit은 도장이 바닥에 닿는 순간, bye는 화면이 사라지기 시작할 때 부른다.
    */
-  press(cv: HTMLCanvasElement, shade: HTMLElement, id: StampId, on: { swing: () => void; hit: () => void; bye: () => void; end: () => void }) {
+  press(cv: HTMLCanvasElement, shade: HTMLElement, id: StampId, on: { hit: () => void; bye: () => void; end: () => void }) {
     // 시각(ms), 가로, 세로, 크기, 앞으로 기운 정도, 옆으로 기운 정도, 진하기
     const keys = [
       [0, 90, -300, 1.32, 0.25, -0.40, 0], [420, 14, -96, 1.20, 0.95, -0.12, 1], [520, 12, -104, 1.22, 0.92, -0.14, 1],
       [660, 0, 0, 1, 1.25, 0, 1], [860, 0, 0, 1, 1.25, 0, 1], [1320, 110, -320, 1.32, 0.35, -0.45, 0]
     ];
     const ease = [(t: number) => 1 - (1 - t) ** 3, (t: number) => t, (t: number) => t * t * t, (t: number) => t, (t: number) => t * t];
-    const cues: [number, () => void][] = [[400, on.swing], [660, on.hit], [2000, on.bye], [2220, on.end]];
+    const cues: [number, () => void][] = [[660, on.hit], [2000, on.bye], [2220, on.end]];
     const start = performance.now();
     let raf = 0;
     const step = (now: number) => {

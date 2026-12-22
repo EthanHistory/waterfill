@@ -43,7 +43,7 @@ DB 없이 개발하려면 `DATA_STORE=local`로 둔다. 기록이 이 컴퓨터�
 | `lib/stamps.ts` | 도장 목록과 열리는 개수 |
 | `lib/sea.ts` | 3D 물병과 글자로 그린 고래, 열대어, 거북 (WebGL) |
 | `lib/handles.ts` | 돌려볼 수 있는 3D 도장 (WebGL) |
-| `lib/burst.ts` | 누를 때 터지는 구름과 별. 버튼에 `data-fx="none"`을 주면 꺼지고, 숫자를 주면 크기가 바뀐다 |
+| `lib/splash.ts` | 누를 때 나오는 잔물결과 물방울 왕관. 버튼에 `data-fx="splash"`를 주면 왕관이 솟고, `data-fx="none"`을 주면 꺼진다 |
 | `design/` | Claude 디자인 캔버스 원본. 참고용이며 사이트 실행에는 쓰지 않는다 |
 
 ## 규칙

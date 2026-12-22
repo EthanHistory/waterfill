@@ -20,7 +20,7 @@ export function Drink({ log, today, won, fresh, seals, seal, onSip, onCalendar, 
       <h1>물오름</h1>
       <p>물병을 다 채우면 오늘 달력에 도장이 찍혀요.</p>
       <div className="row">
-        <button type="button" className="main big" data-fx="46" onClick={() => (full ? onCalendar() : onSip(1))}>
+        <button type="button" className="main big" data-fx={full ? undefined : 'splash'} onClick={() => (full ? onCalendar() : onSip(1))}>
           <PopText>{full ? '달력 보기' : '물 한 잔 마시기'}</PopText>
         </button>
         <button type="button" className="line" disabled={!d.c} onClick={() => onSip(-1)}>한 잔 빼기</button>
