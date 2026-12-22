@@ -2,7 +2,7 @@
 
 import { useEffect, useRef } from 'react';
 import { HANDLE_H, HANDLE_W, handles } from '@/lib/handles';
-import { inUse, isFull, nextStamp, owned, total, type Log } from '@/lib/record';
+import { favorite, owned, total, type Log } from '@/lib/record';
 import { STAMPS, type Stamp, type StampId } from '@/lib/stamps';
 import { StampArt } from './art';
 
@@ -34,17 +34,17 @@ function Spin({ stamp: { id, name } }: { stamp: Stamp }) {
 
 /** 도장함. 기록을 읽은 뒤에만 그리므로 항상 브라우저에서 돈다. */
 export function Shelf({ log, onUse }: { log: Log; onUse: (id: StampId) => void }) {
-  const mine = owned(log), n = total(log), next = nextStamp(log), using = inUse(log), can3d = handles().ok;
+  const mine = owned(log), n = total(log), best = favorite(log), can3d = handles().ok;
   return (
     <main id="stamps">
       <div>
         <h1>도장함</h1>
-        <p>지금까지 도장을 {n}개 모았어요. {next ? `${next.name} 도장까지 ${next.need - n}개 남았어요.` : '모든 도장을 다 얻었어요.'}</p>
+        <p>지금까지 도장을 {n}개 모았어요.</p>
         {can3d && <p className="fine" style={{ marginTop: 6 }}>도장을 끌면 돌아가고, 누르면 바닥에 새긴 그림이 보여요.</p>}
       </div>
       <div id="shelf">
         {STAMPS.map((s) => {
-          const has = mine.includes(s), on = s.id === using;
+          const has = mine.includes(s), on = s.id === best;
           return (
             <section key={s.id} className={['card', !has && 'off', on && 'on'].filter(Boolean).join(' ')}>
               <div className="show">
@@ -53,11 +53,11 @@ export function Shelf({ log, onUse }: { log: Log; onUse: (id: StampId) => void }
               </div>
               <div>
                 <h2>{s.name}</h2>
-                <p>{has ? `${Object.values(log.days).filter((d) => isFull(d) && d.s === s.id).length}번 찍었어요` : `도장 ${s.need}개를 모으면 열려요`}</p>
+                <p>{has ? `${Object.values(log.days).filter((d) => d.stamp === s.id).length}번 받았어요` : `도장 ${s.need}개를 모으면 열려요`}</p>
               </div>
               <div className="foot">
                 {has
-                  ? <button type="button" className="main" disabled={on} onClick={() => onUse(s.id)}>{on ? '쓰고 있어요' : '이 도장 쓰기'}</button>
+                  ? <button type="button" className="main" disabled={on} onClick={() => onUse(s.id)}>{on ? '최애 도장이에요' : '최애로 정하기'}</button>
                   : <><i><b style={{ width: `${(n / s.need) * 100}%` }} /></i><p>{n} / {s.need}</p></>}
               </div>
             </section>

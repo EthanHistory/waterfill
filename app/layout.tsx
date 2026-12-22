@@ -4,7 +4,7 @@ import './globals.css';
 
 export const metadata: Metadata = {
   title: '물오름',
-  description: '물 마시는 습관을 기르는 웹사이트. 한 잔 마실 때마다 물병이 차오르고, 다 채운 날에는 달력에 도장이 찍혀요.',
+  description: '물 마시는 습관을 기르는 웹사이트. 물 마실 때마다 물병을 채우고, 다 채운 날에는 도장을 받아요.',
   appleWebApp: { capable: true, title: '물오름', statusBarStyle: 'default' },
 };
 

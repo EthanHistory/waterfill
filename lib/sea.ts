@@ -203,10 +203,11 @@ void main(){
 }`;
 const FRAG = `
 precision highp float;
-uniform vec2 res; uniform float level, tilt, slosh, goal; uniform sampler2D grid;
-const float F = 3.75;
-const vec3 RO = vec3(0., 1.35, 7.4);
-const vec3 AIM = vec3(0., .02, 0.);
+uniform vec2 res; uniform float level, tilt, slosh, goal, time; uniform sampler2D grid;
+uniform float F, aimY;               // 화면에 담는 넓이와 보는 높이
+uniform vec4 lid; uniform float loose, turn; // 뚜껑의 가운데와 기울기, 병에서 떨어진 정도, 돌린 각도
+uniform vec4 stream;                 // 물줄기의 아래, 위, 굵기, 시작하는 가로 위치
+const vec3 RO = vec3(0., 1.35, 7.4), CAP = vec3(0., 1.38, 0.);
 mat3 cam; mat2 R;
 
 float box(vec2 p, vec2 b, float r){ vec2 q = abs(p) - b + r; return length(max(q, 0.)) + min(max(q.x, q.y), 0.) - r; }
@@ -226,7 +227,13 @@ float prof(vec2 q){
   return d + .026 * g * smoothstep(.3, .6, q.x);
 }
 float glass(vec3 p){ return prof(vec2(length(p.xz), p.y)); }
-float cap(vec3 p){ vec2 q = vec2(length(p.xz), p.y); return min(box(q - vec2(0., 1.41), vec2(.365, .19), .045), box(q - vec2(0., 1.185), vec2(.385, .03), .02)); }
+vec3 lidLocal(vec3 p){
+  vec3 q = p - vec3(mix(lid.xy, lid.xy * R, loose), lid.z);
+  float a = lid.w - tilt * loose, c = cos(a), s = sin(a);
+  q.xy = vec2(c * q.x + s * q.y, c * q.y - s * q.x);
+  return q + CAP;
+}
+float cap(vec3 w){ vec3 p = lidLocal(w); vec2 q = vec2(length(p.xz), p.y); return min(box(q - vec2(0., 1.41), vec2(.365, .19), .045), box(q - vec2(0., 1.185), vec2(.385, .03), .02)); }
 vec3 up(){ float s = slosh - tilt; return vec3(sin(s), cos(s), 0.); }
 float top(vec3 p){ return dot(p - vec3(0., level, 0.), up()); }
 float water(vec3 p){ return max(glass(p) + .065, top(p)); }
@@ -251,7 +258,8 @@ float softbox(vec3 r){
   float s = smoothstep(.05, .0, abs(r.x - .80) - .02) * smoothstep(-.4, -.1, r.y) * smoothstep(.6, .4, r.y);
   return l + .6 * s;
 }
-void main(){
+void paint(){
+  vec3 AIM = vec3(0., aimY, 0.);
   vec2 u = (gl_FragCoord.xy * 2. - res) / res.y;
   vec3 f = normalize(AIM - RO), x = normalize(cross(f, vec3(0., 1., 0.))), y = cross(x, f);
   cam = mat3(x, y, f);
@@ -267,6 +275,7 @@ void main(){
   if (tg > 0.) {
     vec3 g = RO + wd * tg; vec2 q = (g.xz - vec2(.22, -.12)) * vec2(1., 1.15);
     float a = exp(-dot(q, q) * 1.5) * .30 + exp(-dot(g.xz, g.xz) * 3.2) * .25;
+    vec2 e = g.xz - lid.xz; a += loose * exp(-dot(e, e) * 7.) * .34 * smoothstep(1.6, -1.3, lid.y);
     col = vec4(vec3(.07, .16, .48) * a, a);
   }
   if (abs(u.x) > .95) { gl_FragColor = col; return; }
@@ -285,12 +294,12 @@ void main(){
   }
   vec3 p = ro + rd * t, o;
   if (isCap) {
-    vec3 n = nCap(p); float dif = .5 + .5 * dot(n, normalize(vec3(-.55, .75, .6)));
+    vec3 n = nCap(p); p = lidLocal(p); float dif = .5 + .5 * dot(n, normalize(vec3(-.55, .75, .6)));
     o = mix(vec3(.03, .10, .45), vec3(.13, .30, .92), dif);
     o += softbox(reflect(rd, n)) * .35 + pow(1. - max(dot(n, -rd), 0.), 4.) * .25;
     float ring = smoothstep(.014, .0, abs(p.y - 1.225)); o *= 1. - .35 * ring;
-    float side = smoothstep(.25, .10, abs(n.y)) * smoothstep(1.25, 1.27, p.y) * smoothstep(1.56, 1.53, p.y);
-    o *= 1. + .13 * side * sin(atan(p.x, p.z) * 64.);
+    float side = smoothstep(.31, .35, length(p.xz)) * smoothstep(1.25, 1.27, p.y) * smoothstep(1.56, 1.53, p.y);
+    o *= 1. + .13 * side * sin((atan(p.x, p.z) + turn) * 64.);
     gl_FragColor = vec4(o, 1.); return;
   }
   vec3 n = nGlass(p); float face = max(dot(n, -rd), 0.), edge = 1. - face;
@@ -349,6 +358,12 @@ void main(){
   o = mix(o, vec3(1.), smoothstep(.62, .72, edge) * smoothstep(.86, .76, edge) * .38);
   o = mix(o, vec3(1.), softbox(reflect(rd, n)) * .62);
 
+  // 뚜껑을 딴 병의 입구
+  if (loose > 0. && p.y > 1.262 && n.y > .4) {
+    float r = length(p.xz);
+    o = mix(vec3(.90, .96, 1.), mix(vec3(.20, .42, .86), vec3(.52, .72, .97), smoothstep(-.2, .22, -p.z)), smoothstep(.262, .235, r));
+  }
+
   // 한 잔마다 눈금
   float ang = atan(p.x, p.z), v = (p.y + 1.38) / 1.98 * goal;
   float i0 = floor(v + .5);
@@ -359,12 +374,45 @@ void main(){
     o = mix(o, under ? vec3(1.) : vec3(.07, .22, .84), line * span * .9);
   }
   gl_FragColor = vec4(clamp(o, 0., 1.), 1.);
+}
+void main(){
+  paint();
+  if (stream.z <= 0.) return;
+  // 병 한가운데로 떨어지는 물줄기와 수면에 튀는 물
+  vec2 u = (gl_FragCoord.xy * 2. - res) / res.y;
+  vec3 f = normalize(vec3(0., aimY, 0.) - RO), x = normalize(cross(f, vec3(0., 1., 0.))), y = cross(x, f);
+  vec3 wd = x * u.x + y * u.y + f * F, P = RO - wd * (RO.z / wd.z);
+  float k = smoothstep(1.30, 1.66, P.y), px = 4. / (F * res.y) * 3.7;
+  float w = stream.z * (1. + .16 * sin(P.y * 10. + time * 21.) + .10 * sin(P.y * 23. + time * 34.)), off = P.x - stream.w * k * k - .008 * sin(P.y * 6. + time * 15.);
+  float a = smoothstep(px, -px, abs(off) - w) * smoothstep(-.02, .03, P.y - stream.x) * smoothstep(.0, -.03, P.y - stream.y);
+  vec3 c = mix(vec3(.20, .50, .96), vec3(.86, .95, 1.), smoothstep(.55, .0, abs(off / w + .35)));
+  gl_FragColor = mix(gl_FragColor, vec4(c, 1.), a * .92);
+  float hit = smoothstep(.12, .0, stream.x - level), e = length(vec2(P.x, (P.y - level) * 3.4)), ring = fract(time * 2.2);
+  float foam = smoothstep(.12, .07, e) + smoothstep(.035, .0, abs(e - .10 - ring * .34)) * (1. - ring);
+  gl_FragColor = mix(gl_FragColor, vec4(1.), clamp(foam, 0., 1.) * hit * .75 * step(.01, level + 1.4));
 }`;
 type Pass = { pr: WebGLProgram; u: Record<string, WebGLUniformLocation | null> };
 type Target = { tex: WebGLTexture; fb: WebGLFramebuffer; size: (w: number, h: number) => void };
 type Swimmer = { kind: number; z: number; size?: number; beat?: number; pos?: number[]; head?: number[] };
 /** 그림에 필요한 것이 모두 준비됐을 때만 있다 */
-type Kit = { gl: WebGLRenderingContext; whale: Pass; critter: Pass; type: Pass; glass: Pass; small: Target; back: Target; glyphs: WebGLTexture };
+type Kit = { gl: WebGLRenderingContext; glass: Pass; back: Target; friends: Friends | null };
+/** 글자로 그린 고래, 열대어, 거북. 첫 화면에서만 헤엄친다 */
+type Friends = { whale: Pass; critter: Pass; type: Pass; small: Target; glyphs: WebGLTexture };
+/** 뚜껑의 자리: 가운데(x, y, z), 기울기, 병에서 떨어진 정도, 돌린 각도 */
+type Lid = [number, number, number, number, number, number];
+
+const SHUT: Lid = [0, 1.38, 0, 0, 0, 0], ASIDE: Lid = [1.16, -1.32, 0.42, 0, 1, 13];
+const LID_MS = 1500, MOUTH = 1.62, LIP_X = -0.17;
+const mix = (a: number, b: number, t: number) => a + (b - a) * t;
+const ease = (t: number) => t * t * (3 - 2 * t);
+/** 돌려서 연 뒤 포물선을 그리며 병 옆에 내려앉는다 */
+function lidAt(t: number): Lid {
+  if (t <= 0) return SHUT;
+  if (t >= 1) return ASIDE;
+  const a = ease(Math.min(1, t / 0.42)), b = Math.max(0, (t - 0.42) / 0.58), f = Math.min(1, b / 0.8), land = b > 0.8 ? Math.sin(((b - 0.8) / 0.2) * Math.PI) * 0.09 : 0;
+  const y0 = 1.38 + 0.34 * a;
+  return [ASIDE[0] * f, mix(y0, ASIDE[1], f * f) + Math.sin(f * Math.PI) * 0.42 + land, ASIDE[2] * f, -Math.PI * 2 * ease(f), t > 0.05 ? 1 : t / 0.05, 13 * a];
+}
 
 export class Sea {
   private cups = 0; private goal = 8;
@@ -372,12 +420,17 @@ export class Sea {
   private slosh = 0; private sv = 0; private tilt = 0; private aim = 0; private time = 0;
   private W = 0; private H = 0; private cell = 3; private cols = 0; private rows = 0;
   private kit: Kit | null = null;
+  private lidT = 0; private lidFrom = 0; private lidDone: (() => void) | null = null;
+  private flow: { on: number; off: number; from: number; to: number; ms: number } | null = null;
+  private near: number; private aimY: number;
   private lost = false; private dirty = true; private raf = 0; private last = 0;
   private mq = window.matchMedia('(prefers-reduced-motion: reduce)');
   private off = new AbortController();
   private watch: ResizeObserver;
 
-  constructor(private stage: HTMLElement, private wc: HTMLCanvasElement) {
+  /** hero는 첫 화면: 바다 친구들이 있고 병을 크게 본다. 아니면 물을 부을 자리를 위해 조금 멀리서 본다 */
+  constructor(private stage: HTMLElement, private wc: HTMLCanvasElement, private hero: boolean) {
+    this.near = hero ? 3.75 : 3.05; this.aimY = hero ? 0.02 : 0.42;
     const signal = this.off.signal;
     this.initGL();
     // 휴대폰에서 그래픽이 잠시 끊겼다 돌아오면 다시 준비한다
@@ -393,7 +446,7 @@ export class Sea {
     }, { signal });
     stage.addEventListener('pointerleave', () => { this.aim = 0; }, { signal });
     this.layout(); this.start();
-    document.fonts?.load("700 14px 'IBM Plex Sans KR'", '물ㅁㄹㅇㅅㅡㅣ').then(() => { if (this.kit && !signal.aborted) { this.atlas(this.kit); this.dirty = true; this.frame(0); } }).catch(() => {});
+    if (hero) document.fonts?.load("700 14px 'IBM Plex Sans KR'", '물ㅁㄹㅇㅅㅡㅣ').then(() => { if (this.kit?.friends && !signal.aborted) { this.atlas(this.kit.gl, this.kit.friends); this.dirty = true; this.frame(0); } }).catch(() => {});
   }
   /** 화면에서 사라질 때 모든 움직임과 듣기를 멈춘다 */
   dispose() { cancelAnimationFrame(this.raf); this.watch.disconnect(); this.off.abort(); }
@@ -408,6 +461,28 @@ export class Sea {
     this.raf = requestAnimationFrame(this.tick);
   };
   private still() { return this.mq.matches; }
+  /** 뚜껑을 연다(또는 새 날에 닫혀 있다). play면 여는 모습을 보여주고 done을 부른다 */
+  setLid(open: boolean, play = false, done?: () => void) {
+    if (open && play && !this.still() && this.kit) { this.lidFrom = performance.now(); this.lidDone = done ?? null; this.dirty = true; return; }
+    this.lidFrom = 0; this.lidT = open ? 1 : 0; this.dirty = true;
+    if (this.still()) this.frame(0);
+    done?.();
+  }
+  /** wait 뒤에 물줄기가 ms 동안 떨어지며 to(0~1)까지 채운다 */
+  pour(to: number, wait: number, ms: number) {
+    const on = performance.now() + wait;
+    this.flow = { on, off: on + ms, from: this.fill ?? 0, to, ms };
+  }
+  stopPour() { this.flow = null; this.dirty = true; }
+  /** 그릇의 주둥이가 올 자리: #stage 안의 px과, 그 거리에서 1만큼의 길이가 몇 px인지 */
+  mouth() {
+    const H = this.H || 1, fy = this.aimY - 1.35, len = Math.hypot(fy, 7.4), f = [fy / len, -7.4 / len], up = [-f[1], f[0]];
+    const y = MOUTH - 1.35, z = -7.4, depth = y * f[0] + z * f[1], scale = (this.zoom / depth) * (H / 2);
+    return { x: this.stage.clientWidth / 2 + LIP_X * scale, y: H / 2 - (y * up[0] + z * up[1]) * scale, scale };
+  }
+  /** 좁고 긴 화면에서는 옆에 놓인 뚜껑까지 보이게 물러선다 */
+  private get zoom() { return this.hero ? this.near : Math.min(this.near, (7.4 / 1.75) * (this.stage.clientWidth / (this.H || 1))); }
+  get ok() { return this.kit !== null; }
   // 마신 잔 수와 목표를 알려주면 물이 그만큼 차오른다
   set(cups: number, goal: number) {
     if (cups === this.cups && goal === this.goal) return;
@@ -440,20 +515,23 @@ export class Sea {
       };
       return { tex, fb, size };
     };
+    const glass = link(FRAG, ['res', 'level', 'tilt', 'slosh', 'goal', 'grid', 'time', 'F', 'aimY', 'lid', 'loose', 'turn', 'stream']);
+    if (!glass) return;
+    const make3 = (): Friends | null => {
     const whale = link(WHALE, ['res', 'aspect', 'orbit', 'beat', 'lift', 'climb']);
     const critter = link(CRITTER, ['res', 'aspect', 'beat', 'kind', 'size', 'pos', 'head']);
     const type = link(TYPE, ['res', 'cells', 'cell', 'front', 'paper', 'whale', 'atlas']);
-    const glass = link(FRAG, ['res', 'level', 'tilt', 'slosh', 'goal', 'grid']);
-    if (!whale || !critter || !type || !glass) return;
+    return whale && critter && type && { whale, critter, type, small: target(gl.NEAREST), glyphs: gl.createTexture() };
+    };
     gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer());
     gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 3, -1, -1, 3]), gl.STATIC_DRAW);
     gl.enableVertexAttribArray(0); gl.vertexAttribPointer(0, 2, gl.FLOAT, false, 0, 0);
     gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
-    this.kit = { gl, whale, critter, type, glass, small: target(gl.NEAREST), back: target(gl.LINEAR), glyphs: gl.createTexture() };
-    this.atlas(this.kit);
+    this.kit = { gl, glass, back: target(gl.LINEAR), friends: this.hero ? make3() : null };
+    if (this.kit.friends) this.atlas(gl, this.kit.friends);
   }
   // 글자판: 앞의 넷은 윤곽용, 나머지는 옅은 글자에서 짙은 글자 순서
-  private atlas({ gl, glyphs }: Kit) {
+  private atlas(gl: WebGLRenderingContext, { glyphs }: Friends) {
     const c = document.createElement('canvas'); c.width = 1024; c.height = 64;
     const g = c.getContext('2d')!;
     g.fillStyle = '#000'; g.fillRect(0, 0, 1024, 64); g.fillStyle = g.strokeStyle = '#fff';
@@ -488,17 +566,27 @@ export class Sea {
     this.wc.width = Math.round(W * q); this.wc.height = Math.round(H * q);
     this.cell = Math.max(3, Math.round(Math.max(3.2, Math.min(4.6, W / 215)) * q));
     this.cols = Math.ceil(this.wc.width / this.cell); this.rows = Math.ceil(this.wc.height / this.cell);
-    if (this.kit) { this.kit.small.size(this.cols, this.rows); this.kit.back.size(this.wc.width, this.wc.height); }
+    if (this.kit) { this.kit.friends?.small.size(this.cols, this.rows); this.kit.back.size(this.wc.width, this.wc.height); }
     this.dirty = true;
   }
   private frame(dt: number) {
     if (!this.W || !this.stage.clientWidth) return;
     this.time += dt;
-    let changed = dt > 0;
+    let changed = this.hero && dt > 0;
+    const now = performance.now();
+    if (this.lidFrom) {
+      this.lidT = Math.min(1, (now - this.lidFrom) / LID_MS); changed = true;
+      if (this.lidT === 1) { this.lidFrom = 0; this.lidDone?.(); this.lidDone = null; }
+    }
     // 물: 차오르며 살짝 출렁이고 곧 잔잔해진다
     const to = Math.min(1, this.cups / this.goal);
     if (this.fill === null) this.fill = to;
-    const gap = to - this.fill;
+    if (this.flow) {
+      const f = this.flow, p = ease(Math.max(0, Math.min(1, (now - f.on - 160) / f.ms)));
+      this.fill = mix(f.from, f.to, p); changed = true;
+      if (now > f.on + 160 && now < f.off) this.sv += Math.sin(now / 90) * dt * 1.6;
+    }
+    const gap = this.flow ? 0 : to - this.fill;
     if (Math.abs(gap) > 0.0004) { this.fill += gap * Math.min(1, dt * 2.2); changed = true; }
     const lean = (this.aim - this.tilt) * Math.min(1, dt * 5);
     this.tilt += lean;
@@ -512,15 +600,19 @@ export class Sea {
     const level = -1.38 + 1.98 * full;
     if (this.lost) return;
     if (!this.kit) { this.flat(level); return; }
-    const { gl, small, back, glyphs } = this.kit, w = this.wc.width, h = this.wc.height;
+    const { gl, back, friends } = this.kit, w = this.wc.width, h = this.wc.height;
     const pass = (p: Pass, fb: WebGLFramebuffer | null, pw: number, ph: number) => { gl.useProgram(p.pr); gl.bindFramebuffer(gl.FRAMEBUFFER, fb); gl.viewport(0, 0, pw, ph); };
     const bind = (n: number, tex: WebGLTexture, loc: WebGLUniformLocation | null) => { gl.activeTexture(gl.TEXTURE0 + n); gl.bindTexture(gl.TEXTURE_2D, tex); gl.uniform1i(loc, n); };
     const fill = () => gl.drawArrays(gl.TRIANGLES, 0, 3);
     gl.disable(gl.BLEND);
 
-    const t = this.time, a = this.kit.whale, b = this.kit.type, c = this.kit.glass, d = this.kit.critter;
+    const t = this.time, c = this.kit.glass;
+    let front = () => {};
+    gl.clearColor(0, 0, 0, 0);
+    if (friends) {
+    const { whale: a, critter: d, type: b, small, glyphs } = friends;
     pass(a, small.fb, this.cols, this.rows);
-    gl.clearColor(0, 0, 0, 0); gl.clear(gl.COLOR_BUFFER_BIT);
+    gl.clear(gl.COLOR_BUFFER_BIT);
     {
       const whale = 2.5 - t * 0.27;
       // 종류, 크기, 도는 반지름, 높이, 시작 각도, 도는 속도, 지느러미 박자
@@ -557,15 +649,27 @@ export class Sea {
     // 물병 뒤쪽 고래 → 화면과 굴절용 그림
     pass(b, back.fb, w, h); type(0, 1);
     pass(b, null, w, h); type(0, 0);
+    front = () => { pass(b, null, w, h); type(1, 0); };
+    } else {
+      gl.bindFramebuffer(gl.FRAMEBUFFER, back.fb); gl.clearColor(1, 1, 1, 1); gl.clear(gl.COLOR_BUFFER_BIT);
+      gl.bindFramebuffer(gl.FRAMEBUFFER, null); gl.clearColor(0, 0, 0, 0); gl.clear(gl.COLOR_BUFFER_BIT);
+    }
     gl.enable(gl.BLEND);
     pass(c, null, w, h);
     bind(0, back.tex, c.u.grid);
     gl.uniform2f(c.u.res, w, h);
     gl.uniform1f(c.u.level, full < 0.004 ? -3 : level);
     gl.uniform1f(c.u.tilt, this.tilt); gl.uniform1f(c.u.slosh, this.slosh); gl.uniform1f(c.u.goal, this.goal);
+    const lid = lidAt(this.lidT), now = performance.now(), f = this.flow;
+    gl.uniform1f(c.u.time, (now / 1000) % 60); gl.uniform1f(c.u.F, this.zoom); gl.uniform1f(c.u.aimY, this.aimY);
+    gl.uniform4f(c.u.lid, lid[0], lid[1], lid[2], lid[3]); gl.uniform1f(c.u.loose, lid[4]); gl.uniform1f(c.u.turn, lid[5]);
+    // 물줄기의 머리가 먼저 떨어지고, 다 부으면 꼬리가 따라 떨어진다
+    const drop = (at: number) => MOUTH - 14 * (Math.max(0, now - at) / 1000) ** 2 - 1.5 * Math.max(0, now - at) / 1000;
+    const low = f ? Math.max(level, drop(f.on)) : 0, high = f ? drop(f.off) : 0;
+    gl.uniform4f(c.u.stream, low, high, f && now > f.on && high > low ? 0.05 : 0, LIP_X);
     fill();
     // 물병 앞쪽을 지나는 고래
-    pass(b, null, w, h); type(1, 0);
+    front();
   }
   // 3D를 쓸 수 없는 기기에서는 평면 물병
   private flat(level: number) {

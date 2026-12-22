@@ -3,7 +3,7 @@ import { localStore } from './local';
 import { supabaseStore } from './supabase';
 
 export type MemberRow = { id: string; goal: number; sex: string; stamp: string };
-export type DayRow = { user_id: string; day: string; cups: number; goal: number; stamp: string | null };
+export type DayRow = { user_id: string; day: string; opened: boolean; ml: number; goal: number; stamp: string | null };
 
 export type Store = {
   member(id: string): Promise<MemberRow | null>;

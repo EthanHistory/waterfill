@@ -38,6 +38,7 @@ button:disabled{cursor:default}
 
 header{display:flex;align-items:center;justify-content:space-between;gap:16px;padding:20px max(5vw,20px) 0;min-height:72px}
 #logo{transform-origin:50% 100%}#logo.lift{animation:lift .7s ease-in-out}
+.brand{display:flex;align-items:center;gap:8px;font:400 28px/1 var(--title);color:var(--blue)}
 .head-end{display:flex;align-items:center;gap:20px}
 .account{display:grid;place-items:center;min-width:32px;min-height:44px}
 .account span{width:32px;height:32px;border-radius:50%;background:var(--pale)}
@@ -62,18 +63,53 @@ nav a[aria-current=page] svg{background:var(--blue);color:#fff;transform:rotate(
 #stage{position:relative;flex:2 1 480px;min-height:min(560px,120vw)}
 #stage canvas{position:absolute;left:-12%;top:0;width:124%;height:100%;pointer-events:none}
 .row{display:flex;flex-wrap:wrap;align-items:center;gap:12px}
-#drink h1{font-size:clamp(76px,10.5vw,148px);line-height:1;white-space:nowrap}
-#drink p{font-size:20px;font-weight:600;max-width:340px}
-#today{display:flex;align-items:center;gap:16px;min-height:84px;font-size:17px;font-weight:600}
-#today svg{flex:none;rotate:-8deg}
-#status{display:block}#status b{font:700 2.1em/1 var(--hand);color:var(--blue);margin:0 .06em}
-#won{display:block;font:400 19px/1.4 var(--title);color:var(--blue)}
-#choose{display:grid;gap:10px}#choose>b{font:400 19px/1.2 var(--title)}#choose .row{gap:8px}
-#choose button{width:60px;height:60px;border:2px solid transparent;border-radius:50%;display:grid;place-items:center;transition:transform .25s var(--pop),border-color .15s}
-#choose button:active{transform:scale(.9)}#choose button[aria-pressed=true]{border-color:var(--blue);transform:rotate(-6deg) scale(1.06)}
-@media (hover:hover){#choose button:hover{background:var(--pale)}}
-#nextup{width:100%;max-width:340px;display:grid;gap:8px;font-size:15px;color:var(--soft)}
-#nextup i,.card i{display:block;height:14px;border:2px solid var(--blue);border-radius:999px;background:#fff;overflow:hidden}#nextup i b,.card i b{display:block;height:100%;background:var(--blue);transform-origin:0 50%;animation:grow .5s var(--snap) backwards;transition:width .5s var(--snap)}
+#hero h1{font-size:clamp(76px,10.5vw,148px);line-height:1;white-space:nowrap}
+#hero p{font-size:20px;font-weight:600;max-width:340px}
+#stage .hand{left:0;top:0;z-index:3;will-change:transform}
+.sip{position:relative}
+.sip .col{flex-basis:400px}
+#drink h1{font-size:clamp(34px,3.7vw,52px)}
+/* 뚜껑 따기 → 물 채우기 → 도장 받기 */
+.steps{display:flex;flex-wrap:wrap;gap:6px 18px;margin:0;padding:0;list-style:none;font:400 16px/1.2 var(--title);color:#7a88ba}
+.steps li{display:flex;align-items:center;gap:7px}
+.steps i{display:grid;place-items:center;width:26px;height:26px;border:2px solid currentColor;border-radius:50%;font-style:normal;font-size:14px;transition:transform .3s var(--pop)}
+.steps [aria-current]{color:var(--blue)}.steps [aria-current] i{background:var(--blue);border-color:var(--blue);color:#fff;transform:scale(1.15) rotate(-6deg)}
+.steps .done{color:var(--soft)}
+.say{display:grid;gap:8px}
+#status{font:400 20px/1 var(--title);color:var(--soft)}#status b{font:700 2.6em/1 var(--hand);color:var(--blue);margin-right:.1em}
+#won{font:400 19px/1.4 var(--title);color:var(--blue)}
+.vessels{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;width:100%;max-width:440px}
+.vessel{display:grid;justify-items:center;padding:6px 4px 14px;border:2px solid var(--blue);border-radius:24px;background:#fff;transition:transform .25s var(--pop),background .15s,opacity .15s}
+.vessel canvas{width:100%;max-width:130px;aspect-ratio:5/6}
+.vessel b{font:400 22px/1.2 var(--title);color:var(--blue)}.vessel span{font-size:14px;color:var(--soft)}
+.vessel:active:enabled{transform:scale(.94)}.vessel:disabled{opacity:.45}
+@media (hover:hover){.vessel:hover:enabled:not(:active){background:var(--pale);transform:translateY(-4px) rotate(-1deg)}}
+/* 큰 쪽은 최애 도장, 작은 쪽은 다른 도장 고르기 */
+.claim{display:grid;gap:14px;width:100%;max-width:420px}
+.split{display:flex;gap:4px}
+.split button{border:2px solid var(--blue);transition:transform .25s var(--pop),background .15s}
+.best{flex:1;display:flex;align-items:center;gap:16px;min-height:96px;padding:12px 18px;border-radius:32px 10px 10px 32px;background:var(--blue);color:#fff;font:400 27px/1.2 var(--title);text-align:left}
+.best svg{flex:none;rotate:-8deg;border-radius:50%;box-shadow:0 0 0 4px #fff}
+.best small{display:block;font:600 14px/1.5 'IBM Plex Sans KR',sans-serif}
+.other{flex:none;width:84px;border-radius:10px 32px 32px 10px;background:#fff;color:var(--blue);font:400 17px/1.3 var(--title)}
+.split button:active{transform:scale(.95)}
+.other[aria-expanded=true]{background:var(--pale)}
+@media (hover:hover){.best:hover{background:#0d2cae}.other:hover{background:var(--pale)}}
+#others{display:flex;flex-wrap:wrap;gap:10px;animation:sheet .3s var(--pop)}
+#others button{width:72px;height:72px;border:2px solid var(--line);border-radius:50%;display:grid;place-items:center;transition:transform .25s var(--pop),border-color .15s}
+#others button:active{transform:scale(.9)}
+@media (hover:hover){#others button:hover{border-color:var(--blue);transform:rotate(-6deg) scale(1.06)}}
+#seal{flex:none;rotate:-8deg}
+.card i{display:block;height:14px;border:2px solid var(--blue);border-radius:999px;background:#fff;overflow:hidden}.card i b{display:block;height:100%;background:var(--blue);transform-origin:0 50%;animation:grow .5s var(--snap) backwards}
+/* 휴대폰: 물이 차오르는 모습이 보이도록 병을 위에 둔다 */
+@media(max-width:860px){
+.sip:has(#drink) #stage{order:-1;flex:1 1 100%;min-height:clamp(220px,33svh,400px)}
+.sip:has(#drink) .col{flex:1 1 100%;gap:12px;padding-top:0;justify-content:flex-start;align-items:center}
+.sip .say{justify-items:center;text-align:center}
+.sip .vessel{padding:4px 4px 10px}.sip .vessel canvas{max-width:72px}
+.sip .say{gap:2px}.sip #status b{font-size:2.1em}
+.sip .fine{text-align:center}
+}
 #start{gap:22px}
 #start>*{width:100%;max-width:420px}
 #start h1{font-size:clamp(38px,4.2vw,54px)}

@@ -13,7 +13,8 @@ async function rest<T = void>(path: string, init: RequestInit = {}): Promise<T> 
   });
   if (!res.ok) {
     const { code } = (await res.json().catch(() => ({}))) as { code?: string };
-    if (code === 'PGRST205') throw new Error('DB 초기 설정이 필요해요. supabase/migrations 를 적용해 주세요');
+    // 테이블이나 칸이 없다
+    if (code && ['PGRST205', 'PGRST204', '42703'].includes(code)) throw new Error('DB 초기 설정이 필요해요. supabase/migrations 를 적용해 주세요');
     throw new Error(`저장소 요청에 실패했어요 (${res.status})`);
   }
   const body = await res.text();
@@ -30,7 +31,7 @@ export const supabaseStore: Store = {
     // API는 한 번에 최대 1000줄을 준다
     const all: DayRow[] = [];
     for (let page: DayRow[]; ; ) {
-      page = await rest<DayRow[]>(`water_days?select=user_id,day,cups,goal,stamp&user_id=${eq(userId)}&order=day&limit=1000&offset=${all.length}`);
+      page = await rest<DayRow[]>(`water_days?select=user_id,day,opened,ml,goal,stamp&user_id=${eq(userId)}&order=day&limit=1000&offset=${all.length}`);
       all.push(...page);
       if (page.length < 1000) return all;
     }

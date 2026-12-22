@@ -1,4 +1,4 @@
-import { BASE, type Sex } from '@/lib/record';
+import { BASE, CUP, liters, type Sex } from '@/lib/record';
 import { Goal } from './Goal';
 
 export type Draft = { goal: number; sex: Sex };
@@ -15,7 +15,7 @@ export function Start({ draft, onDraft, onBegin }: Props) {
       <div className="sexes">
         {([['f', '여자'], ['m', '남자']] as const).map(([sex, label]) => (
           <button key={sex} type="button" aria-pressed={draft.sex === sex} onClick={() => onDraft({ sex, goal: BASE[sex] })}>
-            <b>{label}</b><span><strong>{BASE[sex]}잔</strong>{(BASE[sex] * 0.2).toFixed(1)}L</span>
+            <b>{label}</b><span><strong>{liters(BASE[sex])}</strong>{BASE[sex] / CUP}잔</span>
           </button>
         ))}
       </div>

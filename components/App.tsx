@@ -3,12 +3,12 @@
 import { useCallback, useEffect, useRef, useState, useSyncExternalStore, type ReactNode } from 'react';
 import { parseDay, todayKey } from '@/lib/dates';
 import { handles } from '@/lib/handles';
-import { BASE, clampGoal, dayIn, drink, isFull, owned, pickStamp, setGoal, type Log } from '@/lib/record';
-import { stampOf, type StampId } from '@/lib/stamps';
+import { BASE, claim, clampGoal, dayIn, favorite, openLid, owned, pour as pourIn, setFavorite, setGoal, unpour, VESSELS, type Log } from '@/lib/record';
+import type { StampId } from '@/lib/stamps';
 import { splash } from '@/lib/splash';
 import { useLog, type Actions } from '@/lib/sync';
-import { CalendarIcon, DropIcon, Logo, StampIcon } from './art';
-import { Bottle } from './Bottle';
+import { Brand, CalendarIcon, DropIcon, StampIcon } from './art';
+import { Bottle, type Pour } from './Bottle';
 import { Calendar } from './Calendar';
 import { Drink } from './Drink';
 import { PressScene } from './PressScene';
@@ -45,6 +45,9 @@ export function App({ userId, saved, actions, account }: Props) {
   const [fresh, setFresh] = useState<string | null>(null);
   const [won, setWon] = useState<string | null>(null);
   const [scene, setScene] = useState<StampId | null>(null);
+  const [opening, setOpening] = useState(false);
+  const [pour, setPour] = useState<Pour | null>(null);
+  const [last, setLast] = useState(0); // 방금 넣어서 아직 뺄 수 있는 물(ml)
   const [lifts, setLifts] = useState(0);
   const [seals, setSeals] = useState(0);
   const seal = useRef<SVGSVGElement>(null);
@@ -52,31 +55,45 @@ export function App({ userId, saved, actions, account }: Props) {
   const tab: Tab = TABS.find(([key]) => key === hash)?.[0] ?? 'drink';
   const view = !log ? 'wait' : !log.me || redo ? 'start' : tab;
   useEffect(() => { setRedo(false); setScene(null); }, [hash]);
-  useEffect(() => { scrollTo(0, 0); if (view !== 'drink') setWon(null); }, [view]);
-  useEffect(() => { setWon(null); }, [today]);
+  useEffect(() => { scrollTo(0, 0); if (view !== 'drink') { setWon(null); setOpening(false); setPour(null); } }, [view]);
+  useEffect(() => { setWon(null); setLast(0); setOpening(false); setPour(null); }, [today]);
 
-  const sip = (n: number) => {
+  const open = () => {
     if (!log) return;
-    const day = sync(), next = drink(log, day, n);
+    const next = openLid(log, sync());
     if (next === log) return;
-    const full = isFull(dayIn(next, day)), mine = owned(next);
-    update(next);
-    setFresh(full ? day : null);
-    setWon(mine.length > owned(log).length ? mine[mine.length - 1].name : null);
-    if (n > 0) setLifts((v) => v + 1);
-    handles(); // 도장 찍는 장면이 끊기지 않게 미리 준비한다
-    if (full) setScene(stampOf(dayIn(next, day).s).id);
+    update(next); setOpening(true);
   };
-  const pick = (id: StampId, restamp: boolean) => {
+  const fill = (p: Pour) => {
     if (!log) return;
-    const day = sync(), before = dayIn(log, day);
-    update(pickStamp(log, day, id, restamp));
-    if (restamp && isFull(before) && before.s !== id) { setFresh(day); setScene(id); }
+    const day = sync(), next = pourIn(log, day, VESSELS.find((v) => v.id === p.id)!.ml);
+    if (next === log) return;
+    update(next); // 붓는 동안 화면을 떠나도 기록은 남는다
+    setLast(dayIn(next, day).ml - dayIn(log, day).ml);
+    setPour(p);
+    handles(); // 도장 찍는 장면이 끊기지 않게 미리 준비한다
   };
-  const aim = (goal: number) => { if (log?.me) update(setGoal(log, sync(), clampGoal(goal), log.me.sex)); };
+  const poured = () => { setPour(null); setLifts((v) => v + 1); };
+  const undo = () => {
+    if (!log || !last) return;
+    update(unpour(log, sync(), last));
+    setLast(0);
+  };
+  const stamp = (day: string, id: StampId) => {
+    if (!log) return false;
+    const next = claim(log, day, id), mine = owned(next);
+    if (next === log) return false;
+    update(next);
+    setLast(0);
+    setWon(mine.length > owned(log).length ? mine[mine.length - 1].name : null);
+    return true;
+  };
+  const stampToday = (id: StampId) => { const day = sync(); if (stamp(day, id)) { setFresh(day); setScene(id); } };
+  const aim = (goal: number) => { if (log?.me) { update(setGoal(log, sync(), clampGoal(goal), log.me.sex)); setLast(0); } };
   const begin = () => {
     if (!log) return;
     update(setGoal(log, sync(), draft.goal, draft.sex));
+    setLast(0);
     setRedo(false);
     location.hash = 'drink';
   };
@@ -86,12 +103,12 @@ export function App({ userId, saved, actions, account }: Props) {
     if (!played && seal.current) splash(seal.current, 60, 120);
   };
 
-  const d = log ? dayIn(log, today) : { c: 0, g: draft.goal };
+  const d = log ? dayIn(log, today) : { open: false, ml: 0, goal: draft.goal };
   const onTank = view !== 'calendar' && view !== 'stamps';
   return (
     <>
       <header>
-        <Logo beat={lifts} />
+        <Brand beat={lifts} />
         <div className="head-end">
           {log?.me && view !== 'start' && (
             <nav id="tabs" aria-label="메뉴">
@@ -102,20 +119,21 @@ export function App({ userId, saved, actions, account }: Props) {
         </div>
       </header>
 
-      <main id="tank" hidden={!onTank}>
+      <main id="tank" className="sip" hidden={!onTank}>
         {view === 'wait' && <section className="col" aria-live="polite"><p style={{ fontSize: 18 }}>기록을 불러오고 있어요</p></section>}
         {view === 'start' && <Start draft={draft} onDraft={setDraft} onBegin={begin} />}
         {log && view === 'drink' && (
-          <Drink log={log} today={today} won={won} fresh={fresh === today} seals={seals} seal={seal}
-            onSip={sip} onCalendar={() => { location.hash = 'calendar'; }} onStamp={(id) => pick(id, true)} />
+          <Drink log={log} today={today} opening={opening} pour={pour} last={last} won={won} fresh={fresh === today} seals={seals} seal={seal}
+            onOpen={open} onPour={fill} onUndo={undo} onStamp={stampToday} onCalendar={() => { location.hash = 'calendar'; }} />
         )}
-        {view === 'start' ? <Bottle key="bottle" cups={log?.me ? Math.min(d.c, draft.goal) : 0} goal={draft.goal} /> : <Bottle key="bottle" cups={d.c} goal={d.g} />}
+        <Bottle ml={view === 'start' ? (log?.me ? Math.min(d.ml, draft.goal) : 0) : d.ml} goal={view === 'start' ? draft.goal : d.goal}
+          open={d.open} opening={opening} onOpened={() => setOpening(false)} pour={pour} onPoured={poured} />
       </main>
       {log?.me && view === 'calendar' && (
-        <Calendar log={log} today={today} goal={log.me.goal} fresh={fresh} onSeen={() => setFresh(null)} onGoal={aim}
+        <Calendar log={log} today={today} goal={log.me.goal} fresh={fresh} onSeen={() => setFresh(null)} onGoal={aim} onClaim={(day) => stamp(day, favorite(log))}
           onRedo={() => { setDraft({ goal: log.me!.goal, sex: log.me!.sex }); setRedo(true); }} />
       )}
-      {log && view === 'stamps' && <Shelf log={log} onUse={(id) => pick(id, false)} />}
+      {log && view === 'stamps' && <Shelf log={log} onUse={(id) => update(setFavorite(log, id))} />}
       {scene && view === 'drink' && <PressScene key={scene} stamp={scene} date={parseDay(today).getDate()} onDone={stamped} />}
       <p className="toast" role="status">{problem && <span>{problem}</span>}</p>
     </>
