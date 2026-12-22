@@ -188,3 +188,12 @@ nav a[aria-current=page] svg{background:var(--blue);color:#fff;transform:rotate(
 
 .toast{position:fixed;left:16px;right:16px;bottom:calc(20px + var(--bottom));z-index:55;display:flex;justify-content:center;pointer-events:none}
 .toast span{padding:12px 20px;border-radius:24px;background:var(--ink);color:#fff;box-shadow:0 0 0 2px #fff;animation:sheet .3s var(--pop)}
+/* 휴대폰 첫 화면: 물병 위에 글자와 버튼을 겹쳐 스크롤 없이 한 화면에 담는다 */
+@media(max-width:860px) and (orientation:portrait){
+#tank:has(#hero){position:relative;min-height:440px}
+#tank:has(#hero) #stage{position:absolute;inset:clamp(98px,15svh,170px) 0 0;min-height:0}
+#hero{flex:1 1 100%;justify-content:flex-start;align-items:center;gap:8px;padding:0 20px calc(clamp(20px,5svh,56px) + env(safe-area-inset-bottom));text-align:center;pointer-events:none}
+#hero h1{font-size:clamp(76px,min(25vw,14svh),150px);-webkit-text-stroke:10px #fff;paint-order:stroke fill}
+#hero p{font-size:17px;max-width:none;text-wrap:balance;-webkit-text-stroke:5px #fff;paint-order:stroke fill}
+#hero button{margin-top:auto;pointer-events:auto;box-shadow:0 0 0 5px #fff}
+}
