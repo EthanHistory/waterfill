@@ -18,7 +18,7 @@ type Props = {
 };
 
 const HALF = 1.15; // 날아다니는 그릇 그림이 담는 높이의 절반
-const FLY = 620, BACK = 460;
+const FLY = 620, BACK = 460, SETTLE = 640; // SETTLE: 물줄기의 꼬리가 바닥까지 떨어지는 시간
 const FLOW: Record<VesselId, number> = { cup: 800, bottle: 1250, tumbler: 1700 };
 const ease = (t: number) => { const v = Math.min(1, Math.max(0, t)); return v * v * (3 - 2 * v); };
 const mix = (a: number, b: number, t: number) => a + (b - a) * t;
@@ -49,7 +49,7 @@ export function Bottle({ ml, goal, hero = false, open = false, opening = false, 
     let raf = 0;
     const step = (now: number) => {
       const t = Math.max(0, now - start);
-      if (t >= end + BACK) { s.stopPour(); poured(); return; }
+      if (t >= end + SETTLE) { s.stopPour(); poured(); return; }
       const go = ease(t / FLY), back = ease((t - end) / BACK), p = (t - FLY) / ms;
       const lean = t < FLY ? spill * ease((t - FLY * 0.35) / (FLY * 0.65)) : mix(mix(spill, full, Math.min(1, p) ** 0.8), 0.5, back);
       // 주둥이가 병 입구 위에 머물도록 그릇의 가운데를 옮긴다

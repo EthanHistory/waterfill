@@ -203,10 +203,13 @@ void main(){
 }`;
 const FRAG = `
 precision highp float;
+#define BITS 20
 uniform vec2 res; uniform float level, tilt, slosh, goal, time; uniform sampler2D grid;
 uniform float F, aimY;               // 화면에 담는 넓이와 보는 높이
 uniform vec4 lid; uniform float loose, turn; // 뚜껑의 가운데와 기울기, 병에서 떨어진 정도, 돌린 각도
 uniform vec4 stream;                 // 물줄기의 아래, 위, 굵기, 시작하는 가로 위치
+uniform vec4 wave;                   // 수면: 가운데가 솟은 높이, 안장 모양, 잔물결, 휘저은 정도
+uniform vec4 bits[BITS];             // 기포와 물방울: 가로, 세로, 반지름, 종류(0 기포, 1 이상 물방울과 늘어난 정도)
 const vec3 RO = vec3(0., 1.35, 7.4), CAP = vec3(0., 1.38, 0.);
 mat3 cam; mat2 R;
 
@@ -235,7 +238,18 @@ vec3 lidLocal(vec3 p){
 }
 float cap(vec3 w){ vec3 p = lidLocal(w); vec2 q = vec2(length(p.xz), p.y); return min(box(q - vec2(0., 1.41), vec2(.365, .19), .045), box(q - vec2(0., 1.185), vec2(.385, .03), .02)); }
 vec3 up(){ float s = slosh - tilt; return vec3(sin(s), cos(s), 0.); }
-float top(vec3 p){ return dot(p - vec3(0., level, 0.), up()); }
+// 둥근 그릇 속 물의 고유한 출렁임(베셀 함수)에 물줄기가 만드는 고리를 더한다
+float eta(vec2 q){
+  float r2 = dot(q, q), r = sqrt(r2), a = min(r2 * 36.4, 14.7) * .25;
+  float bowl = 1. - a * (1. - a * .25 * (1. - a / 9. * (1. - a / 16. * (1. - a / 25.))));
+  float ring = sin(r * 25. - time * 15. + .5 * sin(atan(q.x, q.y + .001) * 3. + time)) * exp(-r * 2.4) * smoothstep(0., .08, r);
+  return wave.x * bowl + wave.y * (q.x * q.x - q.y * q.y) * 2.5 + wave.z * ring;
+}
+float top(vec3 p){ return dot(p - vec3(0., level, 0.), up()) - eta(p.xz); }
+vec3 surf(vec3 p){
+  vec2 e = vec2(.006, 0.);
+  return normalize(up() - vec3(eta(p.xz + e) - eta(p.xz - e), 0., eta(p.xz + e.yx) - eta(p.xz - e.yx)) / .012);
+}
 float water(vec3 p){ return max(glass(p) + .065, top(p)); }
 vec3 nGlass(vec3 p){
   vec2 q = vec2(length(p.xz), p.y), e = vec2(.002, 0.);
@@ -311,7 +325,12 @@ void paint(){
   if (above > 0.) {
     // 수면 위에서 들어온 시선은 수면과 만나는 점을 바로 구한다
     float fall = -dot(rg, up());
-    if (fall > .001) { k = above / fall; skim = glass(p + rg * k) + .065; lid = wet = skim < 0.; }
+    if (fall > .001) {
+      float steep = abs(wave.x) * 3.5 + abs(wave.y) * 3.2 + wave.z * 22.;
+      k = steep < .0005 ? above / fall : max(0., above - .12) / fall;
+      if (steep >= .0005) for (int i = 0; i < 26; i++) { float e = top(p + rg * k); if (e < .0006) break; k += e / (fall + steep); }
+      skim = glass(p + rg * k) + .065; lid = wet = skim < 0.;
+    }
   }
   if (!wet) k = .02;
   if (!wet) for (int i = 0; i < 60; i++) {
@@ -322,12 +341,12 @@ void paint(){
   }
   if (wet) {
     vec3 a = p + rg * k; 
-    vec3 nw = lid ? up() : nGlass(a);
+    vec3 nw = lid ? surf(a) : nGlass(a);
     vec3 rw = refract(rg, nw, 1. / 1.33);
     float m = .03;
     for (int i = 0; i < 40; i++) { float e = -water(a + rw * m); if (e < .002) break; m += e * .95; }
     vec3 b = a + rw * m; bool roof = top(b) > glass(b) + .06;
-    vec3 ne = roof ? up() : nGlass(b);
+    vec3 ne = roof ? surf(b) : nGlass(b);
     vec3 ex = roof ? reflect(rw, -ne) : refract(rw, -ne, 1.33);
     if (dot(ex, ex) < .01) ex = reflect(rw, -ne);
     ex = mix(rd, ex, .5);
@@ -336,10 +355,20 @@ void paint(){
     // 아래로 갈수록 조금 깊게, 바닥에는 모인 빛
     o *= mix(.86, 1.05, smoothstep(-1.5, level, a.y));
     o += vec3(.25, .45, .5) * exp(-pow((a.y + 1.28) * 5., 2.)) * .35 * face;
+    // 물결이 렌즈처럼 모은 빛이 벽과 바닥에서 일렁인다
+    vec2 g = vec2(b.x * 3.6 + b.z * 1.5, b.y * 3.2);
+    g += .55 * sin(g.yx * 1.7 + time * vec2(1.3, -1.1));
+    float net = pow(1. - abs(sin(g.x * 2.1 + time * .9) * cos(g.y * 1.8 - time * 1.2)), 7.);
+    o += vec3(.35, .55, .60) * net * wave.w * .42 * face * smoothstep(level + .05, level - .5, b.y);
     if (lid) {
       float rim = smoothstep(.07, .0, abs(glass(a) + .065));
-      o = mix(o, vec3(.62, .82, 1.), .42) ;
-      o = mix(o, vec3(.90, .97, 1.), rim * .65);
+      // 비스듬할수록 하늘을 비추고, 물결의 기울기마다 빛이 미끄러진다
+      vec3 rf = reflect(rg, nw); float fr = .04 + .96 * pow(1. - max(dot(nw, -rg), 0.), 4.);
+      o = mix(o, vec3(.52, .78, 1.), .30);
+      o = mix(o, mix(vec3(.66, .85, 1.), vec3(.97, .99, 1.), smoothstep(-.05, .55, rf.y)), clamp(fr, 0., .75));
+      o += dot(nw - up(), vec3(-.75, 0., .55));
+      o += pow(max(dot(rf, normalize(vec3(-.30, .34, -.89))), 0.), 90.) * .9;
+      o = mix(o, vec3(.93, .98, 1.), rim * .7);
     } else {
       float line = smoothstep(.022, .004, abs(top(a)));
       o = mix(o, vec3(.10, .27, .80), line * .55);
@@ -377,19 +406,53 @@ void paint(){
 }
 void main(){
   paint();
-  if (stream.z <= 0.) return;
-  // 병 한가운데로 떨어지는 물줄기와 수면에 튀는 물
+  if (stream.z <= 0. && wave.w < .004) return;
+  // 병 한가운데를 지나는 평면 위에 그린다
   vec2 u = (gl_FragCoord.xy * 2. - res) / res.y;
   vec3 f = normalize(vec3(0., aimY, 0.) - RO), x = normalize(cross(f, vec3(0., 1., 0.))), y = cross(x, f);
   vec3 wd = x * u.x + y * u.y + f * F, P = RO - wd * (RO.z / wd.z);
-  float k = smoothstep(1.30, 1.66, P.y), px = 4. / (F * res.y) * 3.7;
-  float w = stream.z * (1. + .16 * sin(P.y * 10. + time * 21.) + .10 * sin(P.y * 23. + time * 34.)), off = P.x - stream.w * k * k - .008 * sin(P.y * 6. + time * 15.);
-  float a = smoothstep(px, -px, abs(off) - w) * smoothstep(-.02, .03, P.y - stream.x) * smoothstep(.0, -.03, P.y - stream.y);
-  vec3 c = mix(vec3(.20, .50, .96), vec3(.86, .95, 1.), smoothstep(.55, .0, abs(off / w + .35)));
-  gl_FragColor = mix(gl_FragColor, vec4(c, 1.), a * .92);
-  float hit = smoothstep(.12, .0, stream.x - level), e = length(vec2(P.x, (P.y - level) * 3.4)), ring = fract(time * 2.2);
-  float foam = smoothstep(.12, .07, e) + smoothstep(.035, .0, abs(e - .10 - ring * .34)) * (1. - ring);
-  gl_FragColor = mix(gl_FragColor, vec4(1.), clamp(foam, 0., 1.) * hit * .75 * step(.01, level + 1.4));
+  float px = 15. / (F * res.y);
+  vec3 o = gl_FragColor.rgb; float al = gl_FragColor.a;
+  for (int i = 0; i < BITS; i++) {
+    vec4 b = bits[i]; if (b.z <= 0.) continue;
+    vec2 q = (P.xy - b.xy) / b.z; bool drop = b.w >= 1.;
+    if (drop) q *= vec2(sqrt(b.w), 1. / b.w);
+    float d = length(q); if (d > 1.6) continue;
+    float in_ = smoothstep(1. + px / b.z, 1. - px / b.z, d), shine = smoothstep(.34, .12, length(q - vec2(-.36, .40)));
+    if (drop) {
+      vec3 c = mix(vec3(.62, .85, 1.), vec3(.08, .34, .88), smoothstep(.35, 1., d)) + .25 * smoothstep(.5, .0, length(q - vec2(.25, -.45)));
+      o = mix(o, mix(c, vec3(1.), shine), in_ * .95); al = max(al, in_ * .95);
+    } else {
+      float edge = smoothstep(.45, .95, d) * in_;
+      o = mix(o, vec3(.86, .96, 1.), edge * .62 + shine * in_ * .8 + in_ * .10);
+    }
+  }
+  if (stream.z > 0.) {
+    float fell = max(1.66 - P.y, 0.), k = smoothstep(1.24, 1.68, P.y);
+    // 떨어질수록 빨라져 가늘어지고, 맺힌 마디가 함께 흘러내린다
+    float run = sqrt(fell + .06) * 9. + time * 13.;
+    float w = stream.z * (.70 + .52 / sqrt(1. + fell * 3.2)) * (1. + (.05 + .05 * fell) * sin(run) + .04 * sin(run * 2.3 + 1.));
+    float mid = stream.w * k * k + .010 * sin(run * .45) * smoothstep(0., .8, fell);
+    // 수면에 닿는 곳은 나팔처럼 퍼지며 이어지고, 허공의 양 끝은 물방울처럼 둥글다
+    float gap = P.y - stream.x, touch = smoothstep(.10, .0, stream.x - level - wave.x);
+    w += touch * .075 * exp(-max(gap, 0.) / .030);
+    w *= mix(sqrt(1. - pow(1. - clamp(gap / .085, 0., 1.), 2.)) * (1. + .55 * exp(-gap * 7.)), 1., touch);
+    w *= sqrt(clamp((stream.y - P.y) / .34, 0., 1.)) * step(P.y, stream.y);
+    float q = (P.x - mid) / max(w, .001), a = smoothstep(px, -px, abs(P.x - mid) - w) * smoothstep(-.014, .006, gap) * step(.004, w);
+    if (a > 0.) {
+      q = clamp(q, -1., 1.);
+      vec3 n = normalize(vec3(q, .22 * cos(run) + touch * 1.3 * exp(-max(gap, 0.) / .035), sqrt(1.02 - q * q)));
+      // 투명한 물기둥: 가운데로 뒤가 비치고, 가장자리는 굴절로 짙어진다
+      float e = abs(q), lens = smoothstep(.45, .97, e);
+      vec3 c = mix(mix(vec3(.60, .84, 1.), o + 1. - al, .45), vec3(.05, .28, .82), lens * .82);
+      c = mix(c, vec3(.13, .47, .96), .55 * smoothstep(.40, .0, abs(q - .12)));
+      c += vec3(.55, .60, .50) * smoothstep(.20, .0, abs(q - .58 - .08 * sin(run * .7))) * .75;
+      c = mix(c, vec3(1.), smoothstep(.17, .03, abs(q + .46 + .10 * sin(run * .7 + .6))) * (.80 + .20 * sin(run)));
+      c += softbox(reflect(vec3(0., 0., -1.), n)) * .3;
+      o = mix(o, clamp(c, 0., 1.), a); al = max(al, a);
+    }
+  }
+  gl_FragColor = vec4(o, al);
 }`;
 type Pass = { pr: WebGLProgram; u: Record<string, WebGLUniformLocation | null> };
 type Target = { tex: WebGLTexture; fb: WebGLFramebuffer; size: (w: number, h: number) => void };
@@ -414,15 +477,28 @@ function lidAt(t: number): Lid {
   return [ASIDE[0] * f, mix(y0, ASIDE[1], f * f) + Math.sin(f * Math.PI) * 0.42 + land, ASIDE[2] * f, -Math.PI * 2 * ease(f), t > 0.05 ? 1 : t / 0.05, 13 * a];
 }
 
+/** 기포와 물방울. drop이 아니면 기포 */
+type Bit = { x: number; y: number; vx: number; vy: number; r: number; drop: boolean };
+const BITS = 20;
+const rand = (a: number, b: number) => a + Math.random() * (b - a);
+/** 물줄기의 한 점이 at에 떨어지기 시작해 now에 있는 높이 */
+/** 물줄기가 level까지 떨어지는 데 걸리는 시간(ms) */
+const landing = (level: number) => ((Math.sqrt(2.25 + 28 * (MOUTH - level)) - 1.5) / 14) * 1000;
+const fallen = (at: number, now: number) => { const t = Math.max(0, now - at) / 1000; return MOUTH - 7 * t * t - 1.5 * t; };
+
 export class Sea {
   private cups = 0; private goal = 8;
   private fill: number | null = null;
+  // 수면의 출렁임: 가운데가 솟고 꺼지는 것, 안장 모양, 잔물결, 휘저은 정도
+  private bob = 0; private bv = 0; private two = 0; private tv = 0; private rip = 0; private stir = 0;
+  private bits: Bit[] = []; private hit = false; private spare = 0; private bitData = new Float32Array(BITS * 4);
   private slosh = 0; private sv = 0; private tilt = 0; private aim = 0; private time = 0;
   private W = 0; private H = 0; private cell = 3; private cols = 0; private rows = 0;
   private kit: Kit | null = null;
   private lidT = 0; private lidFrom = 0; private lidDone: (() => void) | null = null;
   private flow: { on: number; off: number; from: number; to: number; ms: number } | null = null;
   private near: number; private aimY: number;
+  private crisp = 1; private slow = 0; private busy = false; // 화질(1이 최고), 느렸던 정도, 바로 앞에서 그렸는지
   private lost = false; private dirty = true; private raf = 0; private last = 0;
   private mq = window.matchMedia('(prefers-reduced-motion: reduce)');
   private off = new AbortController();
@@ -453,11 +529,17 @@ export class Sea {
   private start = () => {
     cancelAnimationFrame(this.raf);
     this.last = performance.now();
-    if (this.still()) { this.fill = null; this.slosh = this.sv = this.tilt = this.aim = 0; this.frame(0); }
+    if (this.still()) { this.fill = null; this.slosh = this.sv = this.tilt = this.aim = this.bob = this.bv = this.two = this.tv = this.rip = this.stir = 0; this.bits = []; this.frame(0); }
     else this.raf = requestAnimationFrame(this.tick);
   };
   private tick = (now: number) => {
-    if (now - this.last >= 15) { const dt = Math.min(0.05, (now - this.last) / 1000); this.last = now; this.frame(dt); }
+    if (now - this.last >= 15) {
+      // 움직이는 동안 계속 버벅이는 기기에서는 화질을 한 단계 낮춘다. 탭이 가려져 멈춘 것은 세지 않는다
+      const gap = now - this.last;
+      if (this.busy && gap < 200) this.slow = Math.max(0, this.slow + (gap > 30 ? 1 : -1));
+      if (this.slow > 14 && this.crisp > 0.65) { this.slow = 0; this.crisp *= 0.8; this.layout(); }
+      const dt = Math.min(0.05, (now - this.last) / 1000); this.last = now; this.frame(dt);
+    }
     this.raf = requestAnimationFrame(this.tick);
   };
   private still() { return this.mq.matches; }
@@ -474,6 +556,38 @@ export class Sea {
     this.flow = { on, off: on + ms, from: this.fill ?? 0, to, ms };
   }
   stopPour() { this.flow = null; this.dirty = true; }
+  private toss(n: number, power: number, level: number) {
+    for (let i = 0; i < n && this.bits.length < BITS; i++) this.bits.push({ x: rand(-0.06, 0.06), y: level + 0.03, vx: rand(-0.55, 0.55), vy: rand(0.8, 1.5) * power, r: rand(0.014, 0.034), drop: true });
+  }
+  /** 물의 탄력. 물줄기에 눌렸다가 되튀고, 기포는 끌려 내려갔다 떠오르고, 튄 물방울은 다시 떨어진다 */
+  private ripple(dt: number, now: number, level: number) {
+    const f = this.flow, hit = !!f && fallen(f.on, now) <= level && fallen(f.off, now) > level;
+    if (hit && !this.hit) { this.bv -= 0.75; this.sv += 0.35; this.toss(4, 0.9, level); }
+    if (!hit && this.hit) { this.bv += 1.05; this.rip += 0.004; this.toss(3, 1.25, level); }
+    this.hit = hit;
+    const s = now / 1000, h = dt / 2;
+    for (let i = 0; i < 2; i++) {
+      this.bv += (-170 * (this.bob + (hit ? 0.030 : 0)) - 3.6 * this.bv + (hit ? Math.sin(s * 17) * 1.7 + Math.sin(s * 29) * 1.2 : 0)) * h; this.bob += this.bv * h;
+      this.tv += (-105 * this.two - 2.4 * this.tv + (hit ? Math.sin(s * 9.6) * 0.75 : 0)) * h; this.two += this.tv * h;
+    }
+    this.rip += ((hit ? 0.0095 : this.hero ? 0.0016 : 0) - this.rip) * Math.min(1, dt * (hit ? 7 : 1.5));
+    this.stir += ((hit ? 1 : this.hero ? 0.35 : 0) - this.stir) * Math.min(1, dt * (hit ? 4 : 0.9));
+    if (hit) for (this.spare += dt * 24; this.spare > 1; this.spare--) {
+      if (Math.random() < 0.14) this.toss(1, 0.7, level);
+      else if (this.bits.length < BITS) this.bits.push({ x: rand(-0.07, 0.07), y: level - 0.04, vx: rand(-0.28, 0.28), vy: -rand(0.7, 2.1), r: rand(0.010, 0.030), drop: false });
+    }
+    this.bits = this.bits.filter((b) => {
+      if (b.drop) b.vy -= 6.5 * dt;
+      else { b.vy += (0.42 + b.r * 9 - b.vy) * Math.min(1, dt * 4.2); b.vx += (Math.sin(s * 9 + b.r * 900) * 0.16 - b.vx) * Math.min(1, dt * 5); }
+      b.x += b.vx * dt; b.y += b.vy * dt;
+      if (Math.abs(b.x) > 0.56) { b.x = Math.sign(b.x) * 0.56; b.vx *= -0.4; }
+      if (!b.drop) { b.y = Math.max(b.y, -1.40 + b.r); return b.y < level - b.r * 0.6; }
+      if (b.y > level || b.vy > 0) return true;
+      this.bv -= b.r * 5; this.rip = Math.min(0.012, this.rip + b.r * 0.08); // 떨어진 방울도 물결을 남긴다
+      return false;
+    });
+    return hit || this.bits.length > 0 || Math.abs(this.bob) + Math.abs(this.bv) * 0.1 + Math.abs(this.two) + Math.abs(this.tv) * 0.1 > 0.0006 || this.rip > 0.0002 || this.stir > 0.004;
+  }
   /** 그릇의 주둥이가 올 자리: #stage 안의 px과, 그 거리에서 1만큼의 길이가 몇 px인지 */
   mouth() {
     const H = this.H || 1, fy = this.aimY - 1.35, len = Math.hypot(fy, 7.4), f = [fy / len, -7.4 / len], up = [-f[1], f[0]];
@@ -486,7 +600,7 @@ export class Sea {
   // 마신 잔 수와 목표를 알려주면 물이 그만큼 차오른다
   set(cups: number, goal: number) {
     if (cups === this.cups && goal === this.goal) return;
-    if (!this.still() && cups !== this.cups) this.sv += cups > this.cups ? 0.75 : -0.4;
+    if (!this.still() && cups !== this.cups) { this.sv += cups > this.cups ? 0.5 : -0.4; if (cups < this.cups) { this.bv -= 0.5; this.stir = Math.max(this.stir, 0.4); } }
     this.cups = cups; this.goal = goal; this.dirty = true;
     if (this.still()) { this.fill = null; this.frame(0); }
   }
@@ -515,7 +629,7 @@ export class Sea {
       };
       return { tex, fb, size };
     };
-    const glass = link(FRAG, ['res', 'level', 'tilt', 'slosh', 'goal', 'grid', 'time', 'F', 'aimY', 'lid', 'loose', 'turn', 'stream']);
+    const glass = link(FRAG, ['res', 'level', 'tilt', 'slosh', 'goal', 'grid', 'time', 'F', 'aimY', 'lid', 'loose', 'turn', 'stream', 'wave', 'bits']);
     if (!glass) return;
     const make3 = (): Friends | null => {
     const whale = link(WHALE, ['res', 'aspect', 'orbit', 'beat', 'lift', 'climb']);
@@ -561,7 +675,7 @@ export class Sea {
   private layout() {
     const W = this.wc.clientWidth, H = this.wc.clientHeight;
     if (!W || !H) return;
-    const q = Math.min(2, window.devicePixelRatio || 1, Math.sqrt(2.4e6 / (W * H)));
+    const q = Math.min(2, window.devicePixelRatio || 1, Math.sqrt(2.4e6 / (W * H))) * this.crisp;
     this.W = W; this.H = H;
     this.wc.width = Math.round(W * q); this.wc.height = Math.round(H * q);
     this.cell = Math.max(3, Math.round(Math.max(3.2, Math.min(4.6, W / 215)) * q));
@@ -582,17 +696,19 @@ export class Sea {
     const to = Math.min(1, this.cups / this.goal);
     if (this.fill === null) this.fill = to;
     if (this.flow) {
-      const f = this.flow, p = ease(Math.max(0, Math.min(1, (now - f.on - 160) / f.ms)));
+      const f = this.flow, from = f.on + landing(-1.38 + 1.98 * f.from), p = ease(Math.max(0, Math.min(1, (now - from) / (f.off + landing(-1.38 + 1.98 * f.to) - from))));
       this.fill = mix(f.from, f.to, p); changed = true;
-      if (now > f.on + 160 && now < f.off) this.sv += Math.sin(now / 90) * dt * 1.6;
+      if (this.hit) this.sv += Math.sin(now / 130) * dt * 1.1;
     }
     const gap = this.flow ? 0 : to - this.fill;
     if (Math.abs(gap) > 0.0004) { this.fill += gap * Math.min(1, dt * 2.2); changed = true; }
     const lean = (this.aim - this.tilt) * Math.min(1, dt * 5);
     this.tilt += lean;
-    this.sv += (-60 * this.slosh - 3.2 * this.sv) * dt - lean * 2.5;
+    this.sv += (-60 * this.slosh - 2.5 * this.sv) * dt - lean * 2.5;
     this.slosh += this.sv * dt;
     if (Math.abs(lean) > 0.00005 || Math.abs(this.slosh) + Math.abs(this.sv) > 0.0008) changed = true;
+    if (dt > 0 && !this.still() && this.ripple(dt, now, -1.38 + 1.98 * this.fill)) changed = true;
+    this.busy = changed;
     if (changed || this.dirty) this.render(this.fill);
     this.dirty = false;
   }
@@ -660,13 +776,17 @@ export class Sea {
     gl.uniform2f(c.u.res, w, h);
     gl.uniform1f(c.u.level, full < 0.004 ? -3 : level);
     gl.uniform1f(c.u.tilt, this.tilt); gl.uniform1f(c.u.slosh, this.slosh); gl.uniform1f(c.u.goal, this.goal);
+    const calm = Math.min(1, Math.max(0, (level + 1.36) / 0.3)); // 얕은 물은 덜 출렁인다
     const lid = lidAt(this.lidT), now = performance.now(), f = this.flow;
     gl.uniform1f(c.u.time, (now / 1000) % 60); gl.uniform1f(c.u.F, this.zoom); gl.uniform1f(c.u.aimY, this.aimY);
     gl.uniform4f(c.u.lid, lid[0], lid[1], lid[2], lid[3]); gl.uniform1f(c.u.loose, lid[4]); gl.uniform1f(c.u.turn, lid[5]);
     // 물줄기의 머리가 먼저 떨어지고, 다 부으면 꼬리가 따라 떨어진다
-    const drop = (at: number) => MOUTH - 14 * (Math.max(0, now - at) / 1000) ** 2 - 1.5 * Math.max(0, now - at) / 1000;
-    const low = f ? Math.max(level, drop(f.on)) : 0, high = f ? drop(f.off) : 0;
-    gl.uniform4f(c.u.stream, low, high, f && now > f.on && high > low ? 0.05 : 0, LIP_X);
+    const skin = level + this.bob * calm, low = f ? Math.max(skin, fallen(f.on, now)) : 0, high = f ? fallen(f.off, now) : 0;
+    gl.uniform4f(c.u.stream, low, high, f && now > f.on && high > low ? 0.062 : 0, LIP_X);
+    gl.uniform4f(c.u.wave, this.bob * calm, this.two * calm, this.rip * calm, this.stir);
+    this.bitData.fill(0);
+    this.bits.forEach((b, i) => this.bitData.set([b.x, b.y, b.r, b.drop ? 1 + Math.min(0.5, Math.abs(b.vy) * 0.2) : 0], i * 4));
+    gl.uniform4fv(c.u.bits, this.bitData);
     fill();
     // 물병 앞쪽을 지나는 고래
     front();

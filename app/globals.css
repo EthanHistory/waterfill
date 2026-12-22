@@ -74,7 +74,7 @@ nav a[aria-current=page] svg{background:var(--blue);color:#fff;transform:rotate(
 .steps li{display:flex;align-items:center;gap:7px}
 .steps i{display:grid;place-items:center;width:26px;height:26px;border:2px solid currentColor;border-radius:50%;font-style:normal;font-size:14px;transition:transform .3s var(--pop)}
 .steps [aria-current]{color:var(--blue)}.steps [aria-current] i{background:var(--blue);border-color:var(--blue);color:#fff;transform:scale(1.15) rotate(-6deg)}
-.steps .done{color:var(--soft)}
+.steps .done{color:var(--soft)}.steps .done i{border-color:#17a34a;background:#17a34a;color:#fff}
 .say{display:grid;gap:8px}
 #status{font:400 20px/1 var(--title);color:var(--soft)}#status b{font:700 2.6em/1 var(--hand);color:var(--blue);margin-right:.1em}
 #won{font:400 19px/1.4 var(--title);color:var(--blue)}
