@@ -17,8 +17,8 @@ export const Logo = ({ beat }: { beat: number }) => (
   </svg>
 );
 
-/** 첫 화면이 아닌 곳에서 왼쪽 위에 두는 마크와 이름 */
-export const Brand = ({ beat }: { beat: number }) => <div className="brand"><Logo beat={beat} /><span aria-hidden="true">물오름</span></div>;
+/** 첫 화면이 아닌 곳에서 왼쪽 위에 두는 마크와 이름. 누르면 물 마시기 화면으로 간다 */
+export const Brand = ({ beat, onHome }: { beat: number; onHome: () => void }) => <a className="brand" href="#drink" aria-label="물오름, 메인으로" onClick={onHome}><Logo beat={beat} /><span aria-hidden="true">물오름</span></a>;
 
 type ArtProps = React.SVGProps<SVGSVGElement>;
 export const StampArt = ({ stamp, ...rest }: ArtProps & { stamp: StampId }) => <svg {...rest}><use href={`#stamp-${stamp}`} /></svg>;

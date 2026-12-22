@@ -38,7 +38,7 @@ button:disabled{cursor:default}
 
 header{display:flex;align-items:center;justify-content:space-between;gap:16px;padding:20px max(5vw,20px) 0;min-height:72px}
 #logo{transform-origin:50% 100%}#logo.lift{animation:lift .7s ease-in-out}
-.brand{display:flex;align-items:center;gap:8px;font:400 28px/1 var(--title);color:var(--blue)}
+.brand{display:flex;align-items:center;gap:8px;font:400 28px/1 var(--title);color:var(--blue);text-decoration:none;border-radius:12px}
 .head-end{display:flex;align-items:center;gap:20px}
 .account{display:grid;place-items:center;min-width:32px;min-height:44px}
 .account span{width:32px;height:32px;border-radius:50%;background:var(--pale)}
@@ -110,7 +110,7 @@ nav a[aria-current=page] svg{background:var(--blue);color:#fff;transform:rotate(
 .sip .say{gap:2px}.sip #status b{font-size:2.1em}
 .sip .fine{text-align:center}
 }
-#start{gap:22px}
+#start{gap:22px;align-items:center;padding-right:max(5vw,20px)}
 #start>*{width:100%;max-width:420px}
 #start h1{font-size:clamp(38px,4.2vw,54px)}
 .sexes{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}

@@ -108,7 +108,7 @@ export function App({ userId, saved, actions, account }: Props) {
   return (
     <>
       <header>
-        <Brand beat={lifts} />
+        <Brand beat={lifts} onHome={() => setRedo(false)} />
         <div className="head-end">
           {log?.me && view !== 'start' && (
             <nav id="tabs" aria-label="메뉴">
@@ -126,8 +126,7 @@ export function App({ userId, saved, actions, account }: Props) {
           <Drink log={log} today={today} opening={opening} pour={pour} last={last} won={won} fresh={fresh === today} seals={seals} seal={seal}
             onOpen={open} onPour={fill} onUndo={undo} onStamp={stampToday} onCalendar={() => { location.hash = 'calendar'; }} />
         )}
-        <Bottle ml={view === 'start' ? (log?.me ? Math.min(d.ml, draft.goal) : 0) : d.ml} goal={view === 'start' ? draft.goal : d.goal}
-          open={d.open} opening={opening} onOpened={() => setOpening(false)} pour={pour} onPoured={poured} />
+        {view !== 'start' && <Bottle ml={d.ml} goal={d.goal} open={d.open} opening={opening} onOpened={() => setOpening(false)} pour={pour} onPoured={poured} />}
       </main>
       {log?.me && view === 'calendar' && (
         <Calendar log={log} today={today} goal={log.me.goal} fresh={fresh} onSeen={() => setFresh(null)} onGoal={aim} onClaim={(day) => stamp(day, favorite(log))}
