@@ -4,6 +4,7 @@ import { useCallback, useEffect, useRef, useState, useSyncExternalStore, type Re
 import { parseDay, todayKey } from '@/lib/dates';
 import { handles } from '@/lib/handles';
 import { BASE, claim, clampGoal, dayIn, favorite, openLid, owned, pour as pourIn, setFavorite, setGoal, unpour, VESSELS, type Log } from '@/lib/record';
+import { deviceZone } from '@/lib/zones';
 import type { StampId } from '@/lib/stamps';
 import { splash } from '@/lib/splash';
 import { useLog, type Actions } from '@/lib/sync';
@@ -23,10 +24,11 @@ const onHash = (f: () => void) => { addEventListener('hashchange', f); return ()
 const useHash = () => useSyncExternalStore(onHash, () => location.hash.slice(1), () => '');
 
 /** 오늘 날짜. 자정이 지나면 새 물병으로 바뀐다. sync는 누른 순간의 날짜를 맞춰 돌려준다. */
-function useToday() {
-  const [today, setToday] = useState(todayKey);
-  const sync = useCallback(() => { const k = todayKey(); setToday(k); return k; }, []);
+function useToday(tz: string) {
+  const [today, setToday] = useState(() => todayKey(tz));
+  const sync = useCallback(() => { const k = todayKey(tz); setToday(k); return k; }, [tz]);
   useEffect(() => {
+    sync();
     const timer = setInterval(sync, 30_000);
     document.addEventListener('visibilitychange', sync);
     return () => { clearInterval(timer); document.removeEventListener('visibilitychange', sync); };
@@ -38,10 +40,12 @@ type Props = { userId: string; saved: Log; actions: Actions; account: ReactNode 
 
 export function App({ userId, saved, actions, account }: Props) {
   const { log, update, problem } = useLog(userId, saved, actions); // log가 null이면 아직 읽지 않음
-  const [today, sync] = useToday();
+  const [device] = useState(deviceZone);
+  const tz = log?.me?.tz ?? device;
+  const [today, sync] = useToday(tz);
   const hash = useHash();
   const [redo, setRedo] = useState(false); // 목표를 다시 정하는 중
-  const [draft, setDraft] = useState<Draft>({ goal: BASE.f, sex: 'f' });
+  const [draft, setDraft] = useState<Draft>({ goal: BASE.f, sex: 'f', tz: device });
   const [fresh, setFresh] = useState<string | null>(null);
   const [won, setWon] = useState<string | null>(null);
   const [scene, setScene] = useState<StampId | null>(null);
@@ -92,7 +96,7 @@ export function App({ userId, saved, actions, account }: Props) {
   const aim = (goal: number) => { if (log?.me) { update(setGoal(log, sync(), clampGoal(goal), log.me.sex)); setLast(0); } };
   const begin = () => {
     if (!log) return;
-    update(setGoal(log, sync(), draft.goal, draft.sex));
+    update(setGoal(log, todayKey(draft.tz), draft.goal, draft.sex, draft.tz));
     setLast(0);
     setRedo(false);
     location.hash = 'drink';
@@ -123,14 +127,14 @@ export function App({ userId, saved, actions, account }: Props) {
         {view === 'wait' && <section className="col" aria-live="polite"><p style={{ fontSize: 18 }}>기록을 불러오고 있어요</p></section>}
         {view === 'start' && <Start draft={draft} onDraft={setDraft} onBegin={begin} />}
         {log && view === 'drink' && (
-          <Drink log={log} today={today} opening={opening} pour={pour} last={last} won={won} fresh={fresh === today} seals={seals} seal={seal}
+          <Drink log={log} today={today} tz={tz} onNewDay={sync} opening={opening} pour={pour} last={last} won={won} fresh={fresh === today} seals={seals} seal={seal}
             onOpen={open} onPour={fill} onUndo={undo} onStamp={stampToday} onCalendar={() => { location.hash = 'calendar'; }} />
         )}
         {view !== 'start' && <Bottle ml={d.ml} goal={d.goal} open={d.open} opening={opening} onOpened={() => setOpening(false)} pour={pour} onPoured={poured} />}
       </main>
       {log?.me && view === 'calendar' && (
         <Calendar log={log} today={today} goal={log.me.goal} fresh={fresh} onSeen={() => setFresh(null)} onGoal={aim} onClaim={(day) => stamp(day, favorite(log))}
-          onRedo={() => { setDraft({ goal: log.me!.goal, sex: log.me!.sex }); setRedo(true); }} />
+          onRedo={() => { setDraft({ goal: log.me!.goal, sex: log.me!.sex, tz }); setRedo(true); }} />
       )}
       {log && view === 'stamps' && <Shelf log={log} onUse={(id) => update(setFavorite(log, id))} />}
       {scene && view === 'drink' && <PressScene key={scene} stamp={scene} date={parseDay(today).getDate()} onDone={stamped} />}

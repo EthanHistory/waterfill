@@ -6,12 +6,16 @@ import { stampOf, type StampId } from '@/lib/stamps';
 import { vessels, VIEW } from '@/lib/vessels';
 import { StampArt } from './art';
 import type { Pour } from './Bottle';
+import { Countdown } from './Countdown';
 import { PopText } from './PopText';
+import { AllFacts, DayFact } from './Why';
 
 const STEPS = ['뚜껑 따기', '물 채우기', '도장 받기'];
 
 type Props = {
   log: Log; today: string;
+  /** 하루가 바뀌는 시간대. 자정이 되면 onNewDay를 부른다 */
+  tz: string; onNewDay: () => void;
   /** 뚜껑을 따거나 붓는 움직임이 끝나기를 기다리는 중 */
   opening: boolean; pour: Pour | null;
   /** 방금 넣어서 아직 뺄 수 있는 물(ml) */
@@ -50,7 +54,7 @@ function VesselButton({ id, name, label, disabled, onPick }: { id: VesselId; nam
 }
 
 /** 하루의 순서: 뚜껑 따기 → 물 채우기 → 도장 받기 */
-export function Drink({ log, today, opening, pour, last, won, fresh, seals, seal, onOpen, onPour, onUndo, onStamp, onCalendar }: Props) {
+export function Drink({ log, today, tz, onNewDay, opening, pour, last, won, fresh, seals, seal, onOpen, onPour, onUndo, onStamp, onCalendar }: Props) {
   const [choosing, setChoosing] = useState(false);
   const d = dayIn(log, today), busy = opening || pour !== null;
   // 붓는 동안에는 아직 붓기 전의 양을 보여준다
@@ -66,6 +70,7 @@ export function Drink({ log, today, opening, pour, last, won, fresh, seals, seal
       <div className="say" aria-live="polite">
         <h1><PopText>{['오늘의 물병이에요', '얼마나 마셨나요?', '물병을 다 채웠어요!', '오늘 도장을 받았어요'][step]}</PopText></h1>
         {step > 0 && <p id="status"><b><PopText>{String(ml)}</PopText></b><span className="sr"> </span>/ {d.goal}ml</p>}
+        {step === 3 && <Countdown tz={tz} onEnd={onNewDay} />}
         {won && <p id="won"><PopText>{`${won} 도장을 새로 얻었어요!`}</PopText></p>}
       </div>
 
@@ -107,6 +112,7 @@ export function Drink({ log, today, opening, pour, last, won, fresh, seals, seal
           <button type="button" className="main big" onClick={onCalendar}>달력 보기</button>
         </div>
       )}
+      {step === 3 && <div className="story" key={`why${seals}`}><DayFact day={today} /><AllFacts className="more" /></div>}
     </section>
   );
 }

@@ -2,7 +2,7 @@ import 'server-only';
 import { localStore } from './local';
 import { supabaseStore } from './supabase';
 
-export type MemberRow = { id: string; goal: number; sex: string; stamp: string };
+export type MemberRow = { id: string; goal: number; sex: string; stamp: string; tz?: string | null };
 export type DayRow = { user_id: string; day: string; opened: boolean; ml: number; goal: number; stamp: string | null };
 
 export type Store = {

@@ -1,9 +1,10 @@
 import { isDay, keyOf, parseDay } from './dates';
+import { isZone } from './zones';
 import { STAMPS, stampOf, type StampId } from './stamps';
 
 export type Sex = 'f' | 'm';
-/** 하루 목표(ml), 성별, 최애 도장 */
-export type Me = { goal: number; sex: Sex; stamp: StampId };
+/** 하루 목표(ml), 성별, 최애 도장, 하루가 바뀌는 시간대(없으면 기기를 따른다) */
+export type Me = { goal: number; sex: Sex; stamp: StampId; tz?: string };
 /** 뚜껑을 땄는지, 채운 물(ml), 그날의 목표(ml), 받은 도장. 도장은 다 채운 뒤 직접 받아야 생긴다. */
 export type Day = { open: boolean; ml: number; goal: number; stamp?: StampId };
 export type Log = { me: Me | null; days: Record<string, Day> };
@@ -66,8 +67,8 @@ export function claim(log: Log, key: string, id: StampId): Log {
 }
 
 /** 지난 날은 그날의 목표로 남긴다. 오늘 도장을 이미 받았으면 새 목표는 내일부터다. */
-export function setGoal(log: Log, today: string, goal: number, sex: Sex): Log {
-  const me: Me = { goal, sex, stamp: log.me?.stamp ?? 'black' }, d = log.days[today];
+export function setGoal(log: Log, today: string, goal: number, sex: Sex, tz = log.me?.tz): Log {
+  const me: Me = { goal, sex, stamp: log.me?.stamp ?? 'black', ...(tz ? { tz } : {}) }, d = log.days[today];
   return { me, days: d && !d.stamp ? { ...log.days, [today]: { ...d, goal, ml: Math.min(d.ml, goal) } } : log.days };
 }
 export function setFavorite(log: Log, id: StampId): Log {
@@ -81,7 +82,7 @@ const goalOf = (v: unknown) => clampGoal(Number(v) <= 12 ? Number(v) * CUP : v);
 
 export function cleanMe(raw: unknown): Me | null {
   const v = raw as Raw;
-  return Number(v?.goal) ? { goal: goalOf(v!.goal), sex: v!.sex === 'm' ? 'm' : 'f', stamp: stampOf(v!.stamp).id } : null;
+  return Number(v?.goal) ? { goal: goalOf(v!.goal), sex: v!.sex === 'm' ? 'm' : 'f', stamp: stampOf(v!.stamp).id, ...(isZone(v!.tz) ? { tz: v!.tz } : {}) } : null;
 }
 export function cleanDays(raw: unknown): Record<string, Day> {
   const days: Record<string, Day> = {};

@@ -26,7 +26,7 @@ const upsert = (table: string, rows: object) =>
   rest(table, { method: 'POST', headers: { Prefer: 'resolution=merge-duplicates,return=minimal' }, body: JSON.stringify(rows) });
 
 export const supabaseStore: Store = {
-  member: async (id) => (await rest<MemberRow[]>(`water_members?select=id,goal,sex,stamp&id=${eq(id)}`))[0] ?? null,
+  member: async (id) => (await rest<MemberRow[]>(`water_members?select=id,goal,sex,stamp,tz&id=${eq(id)}`))[0] ?? null,
   days: async (userId) => {
     // API는 한 번에 최대 1000줄을 준다
     const all: DayRow[] = [];
